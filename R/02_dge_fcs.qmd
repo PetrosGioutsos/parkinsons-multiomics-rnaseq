@@ -93,7 +93,9 @@ GO:BP gene sets. If msigdbr gives the error "unused argument collection", the se
 BP_df   <- msigdbr(species = "Homo sapiens", category = "C5", subcategory = "GO:BP")
 BP_list <- split(BP_df$ensembl_gene, BP_df$gs_name)
 
-id_map  <- BP_df %>% distinct(ensembl_gene, gene_symbol) %>% filter(!duplicated(ensembl_gene))
+id_map  <- BP_df |> 
+  distinct(ensembl_gene, gene_symbol) |> 
+  filter(!duplicated(ensembl_gene))
 ens2sym <- setNames(id_map$gene_symbol, id_map$ensembl_gene)
 ```
 
@@ -226,11 +228,14 @@ deg_summary
 
 Top 10 genes per dataset.
 ```{r}
-res_90514_gender %>% arrange(padj) %>%
-  dplyr::select(gene_id, symbol, baseMean, log2FoldChange, pvalue, padj) %>% head(10)
+res_90514_gender |> 
+  arrange(padj) |>
+  dplyr::select(gene_id, symbol, baseMean, log2FoldChange, pvalue, padj) |> head(10)
 
-res_167529_adj %>% arrange(padj) %>%
-  dplyr::select(gene_id, symbol, baseMean, log2FoldChange, pvalue, padj) %>% head(10)
+res_167529_adj |> 
+  arrange(padj) |>
+  dplyr::select(gene_id, symbol, baseMean, log2FoldChange, pvalue, padj) |> 
+  head(10)
 ```
 
 Genes significant in both datasets.
@@ -239,19 +244,23 @@ overlap_ids <- intersect(signif_90514_gender, signif_167529_adj)
 length(overlap_ids)
 
 inner_join(
-  res_90514_gender %>% filter(gene_id %in% overlap_ids) %>% dplyr::select(gene_id, symbol, log2FC_GSE90514 = log2FoldChange, padj_GSE90514 = padj),
-  res_167529_adj   %>% filter(gene_id %in% overlap_ids) %>% dplyr::select(gene_id, log2FC_GSE167529 = log2FoldChange, padj_GSE167529 = padj),
+  res_90514_gender |> 
+    filter(gene_id %in% overlap_ids) |> 
+    dplyr::select(gene_id, symbol, log2FC_GSE90514 = log2FoldChange, padj_GSE90514 = padj),
+  res_167529_adj   |> 
+    filter(gene_id %in% overlap_ids) |> 
+    dplyr::select(gene_id, log2FC_GSE167529 = log2FoldChange, padj_GSE167529 = padj),
   by = "gene_id")
 ```
 
 Volcano plots.
 ```{r}
 make_volcano <- function(df, title_txt) {
-  df %>%
-    filter(!is.na(padj)) %>%
+  df |>
+    filter(!is.na(padj)) |>
     mutate(sig = case_when(padj < alpha & abs(log2FoldChange) > 1 ~ "padj < 0.05 & |LFC| > 1",
                            padj < alpha ~ "padj < 0.05",
-                           TRUE ~ "NS")) %>%
+                           TRUE ~ "NS")) |>
     ggplot(aes(x = log2FoldChange, y = -log10(pvalue), color = sig)) +
     geom_point(alpha = 0.6, size = 1.4) +
     scale_color_manual(values = c("padj < 0.05 & |LFC| > 1" = "#D55E00",
@@ -290,14 +299,22 @@ fg_167529 <- fgseaMultilevel(pathways = BP_list, stats = stats_167529,
 
 Number of significant gene sets and the top 10 per dataset.
 ```{r}
-fg_sig_90514  <- fg_90514  %>% arrange(padj) %>% filter(padj < alpha)
-fg_sig_167529 <- fg_167529 %>% arrange(padj) %>% filter(padj < alpha)
+fg_sig_90514  <- fg_90514  |> 
+  arrange(padj) |> 
+  filter(padj < alpha)
+fg_sig_167529 <- fg_167529 |> 
+  arrange(padj) |> 
+  filter(padj < alpha)
 
 nrow(fg_sig_90514)
 nrow(fg_sig_167529)
 
-fg_sig_90514  %>% dplyr::select(pathway, NES, padj, size) %>% head(10)
-fg_sig_167529 %>% dplyr::select(pathway, NES, padj, size) %>% head(10)
+fg_sig_90514  |> 
+  dplyr::select(pathway, NES, padj, size) |> 
+  head(10)
+fg_sig_167529 |> 
+  dplyr::select(pathway, NES, padj, size) |> 
+  head(10)
 ```
 
 Top gene set: enrichment plot and the first 3 leading-edge genes.
@@ -320,9 +337,11 @@ if (nrow(fg_sig_167529) > 0) {
 Gene sets significant in both datasets, and the Spearman correlation of NES.
 ```{r}
 bp_comp <- inner_join(
-  fg_90514  %>% transmute(pathway, NES_GSE90514 = NES,  padj_GSE90514 = padj),
-  fg_167529 %>% transmute(pathway, NES_GSE167529 = NES, padj_GSE167529 = padj),
-  by = "pathway") %>%
+  fg_90514 |> 
+    transmute(pathway, NES_GSE90514 = NES,  padj_GSE90514 = padj),
+  fg_167529 |> 
+    transmute(pathway, NES_GSE167529 = NES, padj_GSE167529 = padj),
+  by = "pathway") |>
   arrange(pmin(padj_GSE90514, padj_GSE167529))
 
 sum(bp_comp$padj_GSE90514 < alpha & bp_comp$padj_GSE167529 < alpha, na.rm = TRUE)
@@ -334,9 +353,11 @@ Top 15 gene sets in both datasets.
 top_names <- head(bp_comp$pathway, 15)
 
 bp_plot_df <- bind_rows(
-  fg_90514  %>% transmute(pathway, NES, padj, Dataset = "GSE90514"),
-  fg_167529 %>% transmute(pathway, NES, padj, Dataset = "GSE167529 (25 mM)")) %>%
-  filter(pathway %in% top_names) %>%
+  fg_90514  |> 
+    transmute(pathway, NES, padj, Dataset = "GSE90514"),
+  fg_167529 |> 
+    transmute(pathway, NES, padj, Dataset = "GSE167529 (25 mM)")) |>
+  filter(pathway %in% top_names) |>
   mutate(pathway = gsub("^GOBP_", "", pathway),
          sig = ifelse(padj < alpha, "FDR < 0.05", "FDR >= 0.05"))
 
