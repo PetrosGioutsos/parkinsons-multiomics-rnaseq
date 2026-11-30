@@ -216,12 +216,3 @@ isoInfo <- read_rds("/home/projects/22140/exam_data/Homo_sapiens.GRCh38.107.chr_
 prkn_file <- file.path(results_dir, "03_GSE90514_dexseq.rds")
 lrrk2_file <- file.path(results_dir, "03_GSE167529_dexseq.rds")
 ```
-
-----------------------------------------------------
-
-
-
-
-
-
-

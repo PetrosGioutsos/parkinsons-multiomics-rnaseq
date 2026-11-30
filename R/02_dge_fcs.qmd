@@ -1,5 +1,5 @@
 ---
-title: "Task 2: Quality control, differential gene expression (DESeq2) and FCS (Week 5)"
+title: "Differential Gene Expression Analysis (DESeq2) / PCA / FCS"
 format: html
 ---
 
@@ -31,7 +31,7 @@ meta_167529_25mM <- readRDS(paste0(data_dir, "GSE167529_25mM_meta.rds"))
 meta_167529      <- readRDS(paste0(data_dir, "GSE167529_all42_meta.rds"))
 ```
 
-Convert the design variables to factors, and check that the sample order is the same in the counts and the metadata (Week 5).
+Convert the design variables to factors, and check that the sample order is the same in the counts and the metadata.
 ```{r}
 meta_90514$condition <- factor(meta_90514$condition, levels = c("Control", "PD"))
 meta_90514$gender    <- factor(meta_90514$gender)
@@ -88,7 +88,7 @@ nrow(gene_167529_filt)
 
 ## Gene sets and gene names
 
-GO:BP gene sets (Week 5). If msigdbr gives the error "unused argument collection", the server has an older msigdbr version: then use `category = "C5", subcategory = "GO:BP"`. The same table is used to add gene symbols to the result tables.
+GO:BP gene sets. If msigdbr gives the error "unused argument collection", the server has an older msigdbr version: then use `category = "C5", subcategory = "GO:BP"`. The same table is used to add gene symbols to the result tables.
 ```{r}
 BP_df   <- msigdbr(species = "Homo sapiens", category = "C5", subcategory = "GO:BP")
 BP_list <- split(BP_df$ensembl_gene, BP_df$gs_name)
@@ -109,7 +109,7 @@ res_to_df <- function(res) {
 
 ## Dataset 1: PRKN (GSE90514)
 
-### PCA quality check (Week 5: rlog + plotPCA)
+### PCA
 ```{r}
 dds_pca_90514 <- DESeqDataSetFromMatrix(countData = round(gene_90514),
                                         colData   = meta_90514,
@@ -125,7 +125,7 @@ p1_90514
 p2_90514
 ```
 
-### DESeq2 without and with gender (Week 5)
+### DESeq2 without and with gender
 ```{r}
 dds_90514 <- DESeqDataSetFromMatrix(countData = gene_90514_filt,
                                     colData   = meta_90514,
@@ -152,7 +152,7 @@ length(intersect(signif_90514, signif_90514_gender))
 
 ## Dataset 2: LRRK2 / sporadic PD (GSE167529, 25 mM)
 
-### PCA quality check (Week 5: rlog + plotPCA)
+### PCA
 ```{r}
 dds_pca_167529 <- DESeqDataSetFromMatrix(countData = round(gene_167529_25mM),
                                          colData   = meta_167529_25mM,
@@ -177,7 +177,7 @@ p4_167529
 p5_167529
 ```
 
-### DESeq2 without and with batch + gender + age (Week 5)
+### DESeq2 without and with batch + gender + age
 ```{r}
 dds_167529 <- DESeqDataSetFromMatrix(countData = gene_167529_filt,
                                      colData   = meta_167529_25mM,
@@ -268,7 +268,7 @@ v_90514
 v_167529
 ```
 
-## FCS with fgsea (Week 5)
+## FCS with fgsea
 
 Genes ranked by the DESeq2 `stat` value: positive = higher in PD, negative = higher in Control.
 ```{r}
@@ -300,7 +300,7 @@ fg_sig_90514  %>% dplyr::select(pathway, NES, padj, size) %>% head(10)
 fg_sig_167529 %>% dplyr::select(pathway, NES, padj, size) %>% head(10)
 ```
 
-Top gene set: enrichment plot and the first 3 leading-edge genes (Week 5).
+Top gene set: enrichment plot and the first 3 leading-edge genes.
 ```{r}
 if (nrow(fg_sig_90514) > 0) {
   print(plotEnrichment(BP_list[[fg_sig_90514$pathway[1]]], stats_90514) +

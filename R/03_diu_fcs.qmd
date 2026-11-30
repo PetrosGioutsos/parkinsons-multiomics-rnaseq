@@ -1,5 +1,5 @@
 ---
-title: "Task 3: Differential Isoform Usage (DIU) + FCS"
+title: "Differential Isoform Usage Analysis (DEXSeq) / PCA / FCS"
 format: html
 ---
 
