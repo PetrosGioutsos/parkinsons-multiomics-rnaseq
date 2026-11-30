@@ -136,7 +136,7 @@ p_cluster
 n_clusters <- sort(table(V(g_filt)$cluster), decreasing = TRUE)
 ```
 
-All nodes of the network will be the universe for the overrepesentation analysis.
+All nodes of the network will be the universe for the overrepresentation analysis.
 ```{r}
 BP_df = msigdbr(species = "human", category = "C5", subcategory = "BP")
 
