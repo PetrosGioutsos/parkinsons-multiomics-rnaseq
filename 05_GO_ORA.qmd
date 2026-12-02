@@ -1,0 +1,699 @@
+---
+title: "05_GO_ORA"
+format: html
+editor: visual
+---
+
+```{r}
+library("tidyverse")
+library("msigdbr")
+library("fgsea")
+```
+
+# 1 DGE ORA
+
+## 1.1 Load differential gene expression results
+
+```{r}
+# Load adjusted DGE results for both datasets
+dge_90514 <- read_csv(
+  file.path("results/04_GSE90514_dge_adjusted.csv"),
+  show_col_types = FALSE
+)
+View(dge_90514)
+
+dge_167529 <- read_csv(
+  file.path("results/04_GSE167529_dge_adjusted.csv"),
+  show_col_types = FALSE
+)
+```
+
+## **1.2 Defining Target Genes, Background Genes, and GO Gene Sets**
+
+### 1.2.1 Identify significant DGE genes
+
+```{r}
+# Set the FDR significance threshold
+alpha <- 0.05
+
+# Select genes with adjusted p-values below 0.05
+sig_90514 <- dge_90514 %>%
+  filter(!is.na(padj), padj < alpha) %>%
+  pull(gene_id)
+
+sig_167529 <- dge_167529 %>%
+  filter(!is.na(padj), padj < alpha) %>%
+  pull(gene_id)
+
+# Count significant genes in each dataset
+length(sig_90514)
+length(sig_167529)
+```
+
+### 1.2.2 Define the DGE background
+
+```{r}
+# Extract genes with valid DGE test p-values
+bg_90514 <- dge_90514 %>%
+  filter(!is.na(padj), !is.na(gene_id)) %>%
+  pull(gene_id) %>%
+  unique()
+
+bg_167529 <- dge_167529 %>%
+  filter(!is.na(padj), !is.na(gene_id)) %>%
+  pull(gene_id) %>%
+  unique()
+
+# Count the genes in each background
+length(bg_90514)
+length(bg_167529)
+```
+
+### 1.2.3 Retrieve GO Biological process annotations
+
+```{r}
+# human GO Biological Process gene sets
+go_bp_df <- msigdbr(
+  species = "Homo sapiens",
+  category = "C5",
+  subcategory = "GO:BP"
+)
+
+dim(go_bp_df)
+names(go_bp_df)
+head(go_bp_df)
+```
+
+### Prepare GO gene sets
+
+```{r}
+# Group Ensembl genes by GO Biological Process
+go_bp_list <- split(
+  x = go_bp_df$ensembl_gene,
+  f = go_bp_df$gs_name
+)
+
+# Remove missing and duplicated gene identifiers
+go_bp_list <- lapply(
+  go_bp_list,
+  function(x) unique(x[!is.na(x) & x != ""])
+)
+
+length(go_bp_list)
+head(names(go_bp_list))
+head(go_bp_list[[1]])
+```
+
+## 1.3 Check GO annotation coverage
+
+```{r}
+# Collect all unique genes from GO Biological Process sets
+go_genes <- unique(unlist(go_bp_list, use.names = FALSE))
+
+# Count background genes represented in GO
+sum(bg_90514 %in% go_genes)
+sum(bg_167529 %in% go_genes)
+
+# Count significant genes represented in GO
+sum(sig_90514 %in% go_genes)
+sum(sig_167529 %in% go_genes)
+```
+
+### 1.4 Summarize GO annotation coverage
+
+```{r}
+# Calculate annotation coverage for both datasets
+coverage <- tibble(
+  dataset = c("GSE90514", "GSE167529"),
+  background_total = c(length(bg_90514), length(bg_167529)),
+  background_annotated = c(
+    sum(bg_90514 %in% go_genes),
+    sum(bg_167529 %in% go_genes)
+  ),
+  significant_total = c(length(sig_90514), length(sig_167529)),
+  significant_annotated = c(
+    sum(sig_90514 %in% go_genes),
+    sum(sig_167529 %in% go_genes)
+  )
+) %>%
+  mutate(
+    background_coverage = round(100 * background_annotated / background_total, 1),
+    significant_coverage = round(100 * significant_annotated / significant_total, 1)
+  )
+
+print(coverage)
+```
+
+## 1.5 GO ORA for GSE90514
+
+```{r}
+# Perform GO BP over-representation analysis
+ora_90514 <- fora(
+  pathways = go_bp_list,
+  genes = sig_90514,
+  universe = bg_90514,
+  minSize = 15,
+  maxSize = 500
+)
+
+
+# Extract significantly enriched GO terms (FDR < 0.05)
+ora_90514_sig <- ora_90514 %>%
+  filter(!is.na(padj), padj < 0.05) %>%
+  arrange(padj)
+
+# Count the significant GO terms
+nrow(ora_90514)
+nrow(ora_90514_sig)
+
+# Display the 10 most significant processes
+head(ora_90514_sig, 10)
+```
+
+## 1.6 GO ORA for GSE167529
+
+```{r}
+# Perform GO BP enrichment for GSE167529
+ora_167529 <- fora(
+  pathways = go_bp_list,
+  genes = sig_167529,
+  universe = bg_167529,
+  minSize = 15,
+  maxSize = 500
+)
+
+# Extract significantly enriched GO terms (FDR < 0.05)
+ora_167529_sig <- ora_167529 %>%
+  filter(!is.na(padj), padj < 0.05) %>%
+  arrange(padj)
+
+# Count all tested and significant GO terms
+nrow(ora_167529)
+nrow(ora_167529_sig)
+
+# Display the 10 most significant processes
+head(ora_167529_sig, 10)
+```
+
+## 1.7 Inspect the top 15 GO Terms in GSE90514
+
+```{r}
+# Select the 15 most significant GO terms
+top_go_90514 <- ora_90514_sig %>%
+  arrange(padj) %>%
+  slice_head(n = 15)
+
+# Display their enrichment statistics
+top_go_90514 %>%
+  select(pathway, overlap, size, foldEnrichment, padj)
+```
+
+## 1.8 **Extract the overlapping DGE genes**
+
+This lets us investigate whether several significant GO terms are being driven by the same differentially expressed genes.
+
+For example, a gene involved in both heart development and mesenchymal differentiation could contribute to both enrichment results.
+
+```{r}
+# Select the top 10 enriched GO terms
+top_go_90514 <- ora_90514_sig %>%
+  arrange(padj) %>%
+  slice_head(n = 10)
+
+# Identify significant genes belonging to each GO term
+top_go_genes <- lapply(
+  go_bp_list[top_go_90514$pathway],
+  function(genes) intersect(genes, sig_90514)
+)
+
+# Inspect the overlapping genes
+top_go_genes
+
+# Count overlapping genes for each GO term
+sapply(top_go_genes, length)
+```
+
+## **1.9 Calculate Jaccard similarity**
+
+```{r}
+# Calculate Jaccard similarity between two gene sets
+jaccard <- function(a, b) {
+  length(intersect(a, b)) / length(union(a, b))
+}
+
+# Compare all pairs of top GO terms
+go_similarity <- outer(
+  names(top_go_genes),
+  names(top_go_genes),
+  Vectorize(function(a, b) {
+    jaccard(top_go_genes[[a]], top_go_genes[[b]])
+  })
+)
+
+# Add GO term names to rows and columns
+rownames(go_similarity) <- names(top_go_genes)
+colnames(go_similarity) <- names(top_go_genes)
+
+# Inspect the similarity matrix
+round(go_similarity, 2)
+```
+
+## 1.10 Visualizing GO ORA results
+
+```{r}
+# Select the top 10 significant GO terms
+plot_data <- ora_90514_sig %>%
+  arrange(padj) %>%
+  slice_head(n = 10) %>%
+  mutate(
+    GO_term = gsub("^GOBP_", "", pathway),
+    GO_term = gsub("_", " ", GO_term),
+    GO_term = stringr::str_to_sentence(GO_term),
+    neg_log10_FDR = -log10(padj)
+  )
+
+print(plot_data)
+```
+
+```{r}
+# Visualize the top 10 enriched GO Biological Processes
+go_dotplot <- ggplot(
+  plot_data,
+  aes(
+    x = foldEnrichment,
+    y = reorder(GO_term, foldEnrichment)
+  )
+) +
+  geom_point(
+    aes(size = overlap, color = neg_log10_FDR),
+    alpha = 0.85
+  ) +
+  scale_color_viridis_c() +
+  scale_size_continuous(range = c(3, 9)) +
+  labs(
+    title = "GO Biological Process Enrichment",
+    subtitle = "GSE90514 — PRKN-associated PD vs Control",
+    x = "Fold enrichment",
+    y = NULL,
+    size = "Gene overlap",
+    color = expression(-log[10]("FDR"))
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    plot.title = element_text(face = "bold"),
+    panel.grid.minor = element_blank(),
+    legend.position = "right"
+  )
+
+print(go_dotplot)
+```
+
+## 1.11 Inspecting the top 10 GO Terms in GSE167529
+
+```{r}
+# Select the top 10 GO terms by adjusted p-value
+top_go_167529 <- ora_167529 %>%
+  arrange(padj) %>%
+  slice_head(n = 10)
+
+# Display their enrichment statistics
+top_go_167529 %>%
+  select(pathway, overlap, size, foldEnrichment, padj)
+```
+
+I looked at the top 10 GO terms in GSE167529. Some showed high fold enrichment, but none were statistically significant (FDR \< 0.05), so we can't draw strong biological conclusions from these results.
+
+## 1.12 comparing DGE ORA results
+
+```{r}
+# Select the top 10 significant GO terms from GSE90514
+top_90514 <- ora_90514_sig %>%
+  arrange(padj) %>%
+  slice_head(n = 10)
+
+# Match the same GO terms across both datasets
+dge_comparison <- top_90514 %>%
+  select(
+    pathway,
+    fold_90514 = foldEnrichment,
+    padj_90514 = padj
+  ) %>%
+  left_join(
+    ora_167529 %>%
+      select(
+        pathway,
+        fold_167529 = foldEnrichment,
+        padj_167529 = padj
+      ),
+    by = "pathway"
+  )
+
+print(dge_comparison)
+```
+
+The DGE-based GO ORA identified 372 significantly enriched biological processes in GSE90514, but none in GSE167529. Some processes, including embryonic organ development and muscle tissue development, showed similar fold enrichment in both datasets, although these patterns were not statistically significant in GSE167529. Other processes had no overlapping significant genes in GSE167529. These differences should be interpreted cautiously because the datasets have substantially different numbers of significant genes and different disease-group compositions.
+
+# 2 ORA for DIU
+
+## 2.1 Load differential isoform usage results
+
+```{r}
+# Load gene-level DIU results for both datasets
+diu_90514 <- read_csv(
+  file.path("results/03_GSE90514_diu_gene_level.csv"),
+  show_col_types = FALSE
+)
+
+diu_167529 <- read_csv(
+  file.path("results/03_GSE167529_diu_gene_level.csv"),
+  show_col_types = FALSE
+)
+
+
+dim(diu_90514)
+dim(diu_167529)
+
+names(diu_90514)
+names(diu_167529)
+
+
+head(diu_90514)
+head(diu_167529)
+```
+
+## **2.1 Defining Target Genes, Background Genes, and GO Gene Sets**
+
+### 2.1.1 Identify significant DIU genes
+
+```{r}
+# Set the FDR significance threshold
+alpha <- 0.05
+
+# Select genes with adjusted p-values below 0.05
+sig_diu_90514 <- diu_90514 %>%
+  filter(!is.na(padj), padj < alpha) %>%
+  pull(gene_id)
+
+sig_diu_167529 <- diu_167529 %>%
+  filter(!is.na(padj), padj < alpha) %>%
+  pull(gene_id)
+
+# Count significant genes in each dataset
+length(sig_diu_90514)
+length(sig_diu_167529)
+```
+
+### 2.1.2 Define the DIU background
+
+```{r}
+# Define the background using genes with valid adjusted p-values
+bg_diu_90514 <- diu_90514 %>%
+  filter(!is.na(padj), !is.na(gene_id)) %>%
+  pull(gene_id) %>%
+  unique()
+
+bg_diu_167529 <- diu_167529 %>%
+  filter(!is.na(padj), !is.na(gene_id)) %>%
+  pull(gene_id) %>%
+  unique()
+
+# Count the genes in each background
+length(bg_diu_90514)
+length(bg_diu_167529)
+
+# Verify significant genes belong to the background
+stopifnot(
+  all(sig_diu_90514 %in% bg_diu_90514),
+  all(sig_diu_167529 %in% bg_diu_167529)
+)
+```
+
+## 2.2 GO ORA for GSE90514 (DIU)
+
+```{r}
+# Perform GO BP over-representation analysis
+ora_diu_90514 <- fora(
+  pathways = go_bp_list,
+  genes = sig_diu_90514,
+  universe = bg_diu_90514,
+  minSize = 15,
+  maxSize = 500
+)
+
+# Inspect the ORA results
+dim(ora_diu_90514)
+names(ora_diu_90514)
+head(ora_diu_90514)
+```
+
+## **2.3 Identify significantly enriched DIU GO terms**
+
+```{r}
+# Extract significantly enriched GO terms (FDR < 0.05)
+ora_diu_90514_sig <- ora_diu_90514 %>%
+  filter(!is.na(padj), padj < 0.05) %>%
+  arrange(padj)
+
+
+nrow(ora_diu_90514_sig)
+head(ora_diu_90514_sig, 10)
+```
+
+## 2.4 GO ORA for GSE167529 (DIU)
+
+```{r}
+# Perform GO BP over-representation analysis
+ora_diu_167529 <- fora(
+  pathways = go_bp_list,
+  genes = sig_diu_167529,
+  universe = bg_diu_167529,
+  minSize = 15,
+  maxSize = 500
+)
+
+# Inspect the ORA results
+dim(ora_diu_167529)
+names(ora_diu_167529)
+head(ora_diu_167529)
+```
+
+## 2.5 **Identify significant DIU GO terms**
+
+```{r}
+# Extract significantly enriched GO terms (FDR < 0.05)
+ora_diu_167529_sig <- ora_diu_167529 %>%
+  filter(!is.na(padj), padj < 0.05) %>%
+  arrange(padj)
+
+
+nrow(ora_diu_167529)
+nrow(ora_diu_167529_sig)
+head(ora_diu_167529_sig, 10)
+```
+
+## 2.6 **Extract the overlapping DIU genes**
+
+```{r}
+# Select the top 10 significant GO terms
+top_go_diu_167529 <- ora_diu_167529_sig %>%
+  arrange(padj) %>%
+  slice_head(n = 10)
+
+# Identify significant genes belonging to each GO term
+top_go_genes_diu <- lapply(
+  go_bp_list[top_go_diu_167529$pathway],
+  function(genes) intersect(genes, sig_diu_167529)
+)
+
+sapply(top_go_genes_diu, length)
+```
+
+### **2.7 Calculate Jaccard similarity**
+
+```{r}
+# Calculate Jaccard similarity between the top DIU GO terms
+go_similarity_diu <- outer(
+  names(top_go_genes_diu),
+  names(top_go_genes_diu),
+  Vectorize(function(a, b) {
+    jaccard(top_go_genes_diu[[a]], top_go_genes_diu[[b]])
+  })
+)
+
+# Add GO term names to rows and columns
+rownames(go_similarity_diu) <- names(top_go_genes_diu)
+colnames(go_similarity_diu) <- names(top_go_genes_diu)
+
+
+round(go_similarity_diu, 2)
+```
+
+## 2.8 Create the DIU ORA dot plot
+
+```{r}
+# Select the top 10 significant DIU GO terms
+plot_diu_167529 <- ora_diu_167529_sig %>%
+  arrange(padj) %>%
+  slice_head(n = 10) %>%
+  mutate(
+    GO_term = gsub("^GOBP_", "", pathway),
+    GO_term = gsub("_", " ", GO_term),
+    GO_term = stringr::str_to_sentence(GO_term),
+    neg_log10_FDR = -log10(padj)
+  )
+
+print(plot_diu_167529)
+```
+
+```{r}
+# Visualize the top 10 DIU-enriched GO processes
+go_dotplot_diu <- ggplot(
+  plot_diu_167529,
+  aes(
+    x = foldEnrichment,
+    y = reorder(GO_term, foldEnrichment)
+  )
+) +
+  geom_point(
+    aes(size = overlap, color = neg_log10_FDR),
+    alpha = 0.85
+  ) +
+  scale_color_viridis_c() +
+  scale_size_continuous(range = c(3, 9)) +
+  labs(
+    title = "GO Biological Process Enrichment — DIU",
+    subtitle = "GSE167529 — Pooled PD vs Control",
+    x = "Fold enrichment",
+    y = NULL,
+    size = "Gene overlap",
+    color = "-log10(FDR)"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    plot.title = element_text(face = "bold"),
+    panel.grid.minor = element_blank(),
+    legend.position = "right"
+  )
+
+print(go_dotplot_diu)
+```
+
+## 2.9 comparing DGE ORA results
+
+```{r}
+# Select the top 10 significant GO terms from GSE167529
+top_diu_167529 <- ora_diu_167529_sig %>%
+  arrange(padj) %>%
+  slice_head(n = 10)
+
+# Match the same GO terms across both datasets
+diu_comparison <- top_diu_167529 %>%
+  select(
+    pathway,
+    fold_167529 = foldEnrichment,
+    padj_167529 = padj
+  ) %>%
+  left_join(
+    ora_diu_90514 %>%
+      select(
+        pathway,
+        fold_90514 = foldEnrichment,
+        padj_90514 = padj
+      ),
+    by = "pathway"
+  )
+
+print(diu_comparison)
+```
+
+# 3 Comparison of ORA and FCS Results
+
+## 3.1 Importing FCS results
+
+```{r}
+# Import DGE FCS results
+fcs_dge_90514 <- read_csv(
+  "results/04_GSE90514_fcs_go_bp.csv",
+  show_col_types = FALSE
+)
+
+fcs_dge_167529 <- read_csv(
+  "results/04_GSE167529_fcs_go_bp.csv",
+  show_col_types = FALSE
+)
+
+# Import DIU FCS results
+fcs_diu_90514 <- read_csv(
+  "results/03_GSE90514_diu_fcs_go_bp.csv",
+  show_col_types = FALSE
+)
+
+fcs_diu_167529 <- read_csv(
+  "results/03_GSE167529_diu_fcs_go_bp.csv",
+  show_col_types = FALSE
+)
+
+
+names(fcs_dge_90514)
+names(fcs_diu_90514)
+
+head(fcs_dge_90514, 3)
+head(fcs_diu_90514, 3)
+```
+
+## **3.2 Check pathway compatibility**
+
+I compared ORA and FCS results to see whether both methods identify similar biological processes. Since ORA focuses on significant genes and FCS uses ranked genes, this comparison helps me understand where the methods agree and what additional insights each method provides.
+
+```{r}
+# Compare GO pathway identifiers between ORA and FCS
+pathway_check <- tibble(
+  dataset = c("GSE90514", "GSE167529"),
+  ora_pathways = c(
+    nrow(ora_90514),
+    nrow(ora_167529)
+  ),
+  fcs_pathways = c(
+    nrow(fcs_dge_90514),
+    nrow(fcs_dge_167529)
+  ),
+  shared_pathways = c(
+    length(intersect(ora_90514$pathway, fcs_dge_90514$pathway)),
+    length(intersect(ora_167529$pathway, fcs_dge_167529$pathway))
+  )
+)
+
+print(pathway_check)
+```
+
+## 3.3 DGE vs. FCS
+
+```{r}
+# Extract significant DGE FCS pathways
+fcs_dge_90514_sig <- fcs_dge_90514 %>%
+  filter(!is.na(padj), padj < alpha)
+
+fcs_dge_167529_sig <- fcs_dge_167529 %>%
+  filter(!is.na(padj), padj < alpha)
+
+# Compare significant GO pathways between ORA and FCS
+dge_ora_fcs_summary <- tibble(
+  dataset = c("GSE90514", "GSE167529"),
+  ora_significant = c(
+    nrow(ora_90514_sig),
+    nrow(ora_167529_sig)
+  ),
+  fcs_significant = c(
+    nrow(fcs_dge_90514_sig),
+    nrow(fcs_dge_167529_sig)
+  ),
+  shared_significant = c(
+    length(intersect(ora_90514_sig$pathway, fcs_dge_90514_sig$pathway)),
+    length(intersect(ora_167529_sig$pathway, fcs_dge_167529_sig$pathway))
+  )
+)
+
+print(dge_ora_fcs_summary)
+```
+
+FCS identified more significant GO terms than ORA in both datasets. In GSE90514, 177 terms were shared between the two methods, showing some agreement. In GSE167529, ORA found no significant terms, while FCS identified 842. This suggests that FCS may capture broader biological signals that ORA misses when focusing only on significant genes.
