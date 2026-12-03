@@ -1,0 +1,620 @@
+---
+title: "Task 5: Multi-omics integration"
+format: html
+---
+
+# 0 Setup
+
+```{r}
+library(tidyverse)
+library(metap)     # sumlog() = Fisher's method, sump() = Edgington's method
+library(fgsea)     # fgseaMultilevel() for FCS, fora() for ORA
+library(msigdbr)   # GO gene sets
+library(igraph)    # networks
+library(ggraph)    # network plots
+
+results_dir <- "../results"
+alpha <- 0.05
+set.seed(42)       # fgseaMultilevel and cluster_louvain use random numbers
+```
+
+# 1 Load the gene-level results
+
+DGE (DESeq2, task 2) and DIU (DEXSeq collapsed to gene level, task 3) for both datasets.
+
+```{r}
+dge_90514  <- read_csv(file.path(results_dir, "04_GSE90514_dge_adjusted.csv"),  show_col_types = FALSE)
+dge_167529 <- read_csv(file.path(results_dir, "04_GSE167529_dge_adjusted.csv"), show_col_types = FALSE)
+diu_90514  <- read_csv(file.path(results_dir, "03_GSE90514_diu_gene_level.csv"),  show_col_types = FALSE)
+diu_167529 <- read_csv(file.path(results_dir, "03_GSE167529_diu_gene_level.csv"), show_col_types = FALSE)
+
+# Genes per table
+c(dge_90514 = nrow(dge_90514), dge_167529 = nrow(dge_167529),
+  diu_90514 = nrow(diu_90514), diu_167529 = nrow(diu_167529))
+
+# Significant genes per table (padj < 0.05)
+c(dge_90514  = sum(dge_90514$padj  < alpha, na.rm = TRUE),
+  dge_167529 = sum(dge_167529$padj < alpha, na.rm = TRUE),
+  diu_90514  = sum(diu_90514$padj  < alpha, na.rm = TRUE),
+  diu_167529 = sum(diu_167529$padj < alpha, na.rm = TRUE))
+```
+
+Gene names: the DGE tables miss symbols for some genes, so names are taken from the course isoform annotation (`isoInfo`, the same file as in task 3).
+
+```{r}
+isoInfo <- readRDS("/home/projects/22140/exam_data/Homo_sapiens.GRCh38.107.chr_patch_hapl_scaff_tx_info.Rds")
+
+gene_names <- isoInfo %>%
+  as_tibble() %>%
+  transmute(gene_id = sub("\\.\\d+$", "", gene_id), gene_name) %>%
+  distinct(gene_id, .keep_all = TRUE)
+
+add_names <- function(df) {
+  df %>%
+    left_join(gene_names, by = "gene_id") %>%
+    mutate(symbol = if ("symbol" %in% names(df)) coalesce(symbol, gene_name) else gene_name) %>%
+    dplyr::select(-gene_name)
+}
+```
+
+# 2 Gene + isoform integration within each dataset (Fisher's method)
+
+For each gene, the raw DGE p-value and the raw DIU p-value are combined with Fisher's method. Raw p-values are used because the combination methods assume p-values that are uniformly distributed under the null; multiple-testing correction is applied once, afterwards. Only genes tested in both analyses are kept (`inner_join`). All three analyses are re-adjusted over the same set of genes so that their counts are comparable (as in the exercise).
+
+```{r}
+combine_within <- function(dge, diu) {
+  inner_join(
+    dge %>% dplyr::select(gene_id, symbol, log2FC_dge = log2FoldChange,
+                          p_dge = pvalue, padj_dge = padj),
+    diu %>% dplyr::select(gene_id, p_diu = pvalue, padj_diu = padj),
+    by = "gene_id"
+  ) %>%
+    rowwise() %>%
+    mutate(p_joint = sumlog(c(p_dge, p_diu))$p) %>%      # Fisher's method, one gene at a time
+    ungroup() %>%
+    mutate(padj_joint = p.adjust(p_joint, method = "fdr"),
+           padj_dge_j = p.adjust(p_dge,   method = "fdr"),  # re-adjusted over the same genes
+           padj_diu_j = p.adjust(p_diu,   method = "fdr"),
+           sig_dge    = padj_dge_j < alpha,
+           sig_diu    = padj_diu_j < alpha,
+           sig_joint  = padj_joint < alpha) %>%
+    add_names()
+}
+
+joint_90514  <- combine_within(dge_90514,  diu_90514)
+joint_167529 <- combine_within(dge_167529, diu_167529)
+
+nrow(joint_90514); nrow(joint_167529)
+```
+
+# 3 Compare DGE, DIU and the joint analysis
+
+```{r}
+summarise_within <- function(joint, dataset) {
+  tibble(dataset      = dataset,
+         genes_tested = nrow(joint),
+         DGE_sig      = sum(joint$sig_dge),
+         DIU_sig      = sum(joint$sig_diu),
+         both_DGE_DIU = sum(joint$sig_dge & joint$sig_diu),
+         joint_sig    = sum(joint$sig_joint),
+         joint_only   = sum(joint$sig_joint & !joint$sig_dge & !joint$sig_diu))
+}
+
+within_summary <- bind_rows(
+  summarise_within(joint_90514,  "GSE90514 (PRKN-PD)"),
+  summarise_within(joint_167529, "GSE167529 (LRRK2/iPD)")
+)
+within_summary
+```
+
+```{r}
+plot_within <- within_summary %>%
+  dplyr::select(dataset,
+                DGE = DGE_sig,
+                DIU = DIU_sig,
+                `Both DGE & DIU` = both_DGE_DIU,
+                `Joint (Fisher)` = joint_sig,
+                `Joint only` = joint_only) %>%
+  pivot_longer(-dataset, names_to = "analysis", values_to = "n_genes") %>%
+  mutate(analysis = factor(analysis, levels = c("DGE", "DIU", "Both DGE & DIU",
+                                                "Joint (Fisher)", "Joint only")),
+         dataset  = factor(dataset, levels = c("GSE90514 (PRKN-PD)",
+                                               "GSE167529 (LRRK2/iPD)")))
+
+p_within <- ggplot(plot_within, aes(x = analysis, y = n_genes, fill = analysis)) +
+  geom_col() +
+  geom_text(aes(label = n_genes), vjust = -0.3, size = 3.5) +
+  facet_wrap(~ dataset) +
+  scale_fill_manual(values = c("DGE"            = "#E07B6A",
+                               "DIU"            = "#6BA539",
+                               "Both DGE & DIU" = "#8C8C8C",
+                               "Joint (Fisher)" = "#1F9EA8",
+                               "Joint only"     = "#9FD8DC")) +
+  labs(x = NULL, y = "Significant genes (FDR < 0.05)",
+       title = "Gene + isoform integration within each dataset",
+       caption = "'Joint only' is a subset of 'Joint (Fisher)': genes significant only after integration") +
+  theme_minimal() +
+  theme(legend.position = "none",
+        axis.text.x = element_text(angle = 30, hjust = 1))
+p_within
+```
+
+**Interpretation.** DGE and DIU overlap little (71 and 12 genes): expression and isoform usage capture largely distinct PD-related changes. Integration finds genes that neither analysis detects alone (406 and 917 "joint only"). In LRRK2/iPD the signal is dominated by isoform usage (4,310 DIU vs 23 DGE genes). Joint < DIU in GSE167529 because Fisher's method combines evidence: a moderate DIU signal can be weakened by a DGE p-value close to 1. Caveat: the high number of DIU genes in GSE167529 is partly inflated by collapsing isoforms to genes (minimum p-value per gene).
+
+```{r}
+write.csv(within_summary, file.path(results_dir, "06_within_dataset_summary.csv"), row.names = FALSE)
+write.csv(joint_90514,    file.path(results_dir, "06_GSE90514_joint_dge_diu.csv"),  row.names = FALSE)
+write.csv(joint_167529,   file.path(results_dir, "06_GSE167529_joint_dge_diu.csv"), row.names = FALSE)
+ggsave(file.path(results_dir, "06_within_dataset_integration.png"), p_within,
+       width = 10, height = 5, dpi = 300)
+```
+
+# 4 Integration across datasets (Edgington's method)
+
+## 4.1 Gene expression (DGE)
+
+For each gene tested in both datasets, the DGE p-values of GSE90514 and GSE167529 are combined with **Edgington's method** (sum-based: rewards genes consistently significant in both, and stops the stronger dataset from dominating). **Fisher's method** is run as a comparison. P-values have no direction, so a gene is called **convergent** only if it is significant after integration **and** changes in the same direction in both datasets; significant genes with opposite directions are called **divergent**.
+
+```{r}
+across_dge <- inner_join(
+  dge_90514  %>% dplyr::select(gene_id, symbol, lfc_90514  = log2FoldChange, p_90514  = pvalue),
+  dge_167529 %>% dplyr::select(gene_id,         lfc_167529 = log2FoldChange, p_167529 = pvalue),
+  by = "gene_id"
+) %>%
+  rowwise() %>%
+  mutate(p_edgington = sump(c(p_90514, p_167529))$p,
+         p_fisher    = sumlog(c(p_90514, p_167529))$p) %>%
+  ungroup() %>%
+  mutate(padj_90514     = p.adjust(p_90514,     method = "fdr"),
+         padj_167529    = p.adjust(p_167529,    method = "fdr"),
+         padj_edgington = p.adjust(p_edgington, method = "fdr"),
+         padj_fisher    = p.adjust(p_fisher,    method = "fdr"),
+         same_dir       = sign(lfc_90514) == sign(lfc_167529),
+         convergent     = padj_edgington < alpha & same_dir,
+         divergent      = padj_edgington < alpha & !same_dir) %>%
+  add_names() %>%
+  # genes with exactly the same fold changes = probable duplicated loci (multi-mapping reads)
+  group_by(lfc_90514, lfc_167529) %>%
+  mutate(n_identical = n()) %>%
+  ungroup()
+
+across_dge_summary <- tibble(
+  genes_tested  = nrow(across_dge),
+  sig_90514     = sum(across_dge$padj_90514  < alpha),
+  sig_167529    = sum(across_dge$padj_167529 < alpha),
+  sig_both      = sum(across_dge$padj_90514 < alpha & across_dge$padj_167529 < alpha),
+  edgington     = sum(across_dge$padj_edgington < alpha),
+  fisher        = sum(across_dge$padj_fisher < alpha),
+  convergent    = sum(across_dge$convergent),
+  divergent     = sum(across_dge$divergent)
+)
+across_dge_summary
+
+# Probable duplicated-locus artifacts among the significant genes
+across_dge %>%
+  filter(padj_edgington < alpha, n_identical > 1) %>%
+  dplyr::select(gene_id, symbol, lfc_90514, lfc_167529, n_identical)
+```
+
+```{r}
+top_convergent <- across_dge %>%
+  filter(convergent) %>%
+  arrange(padj_edgington) %>%
+  dplyr::select(gene_id, symbol, lfc_90514, lfc_167529,
+                padj_90514, padj_167529, padj_edgington, n_identical)
+
+top_divergent <- across_dge %>%
+  filter(divergent) %>%
+  arrange(padj_edgington) %>%
+  dplyr::select(gene_id, symbol, lfc_90514, lfc_167529,
+                padj_90514, padj_167529, padj_edgington, n_identical)
+
+head(top_convergent, 15)
+head(top_divergent, 15)
+```
+
+```{r}
+plot_across <- across_dge %>%
+  mutate(category = case_when(
+           convergent ~ "Convergent (same direction)",
+           divergent  ~ "Divergent (opposite direction)",
+           TRUE       ~ "Not significant (Edgington)"),
+         category = factor(category, levels = c("Not significant (Edgington)",
+                                                "Divergent (opposite direction)",
+                                                "Convergent (same direction)"))) %>%
+  arrange(category)   # draw significant genes on top
+
+p_across <- ggplot(plot_across, aes(x = lfc_90514, y = lfc_167529, colour = category)) +
+  geom_hline(yintercept = 0, colour = "grey70") +
+  geom_vline(xintercept = 0, colour = "grey70") +
+  geom_point(alpha = 0.6, size = 1.2) +
+  scale_colour_manual(values = c("Not significant (Edgington)"    = "grey85",
+                                 "Divergent (opposite direction)" = "#E07B6A",
+                                 "Convergent (same direction)"    = "#1F9EA8")) +
+  labs(x = "log2 fold change, GSE90514 (PRKN-PD vs control)",
+       y = "log2 fold change, GSE167529 (LRRK2/iPD vs control)",
+       colour = NULL,
+       title = "Gene expression changes across the two PD datasets") +
+  theme_minimal() +
+  theme(legend.position = "bottom")
+p_across
+```
+
+**Interpretation.** Only 2 genes are significant in both datasets separately, but Edgington's integration finds genes with consistent moderate evidence in both. Fisher's method gives almost the same genes as GSE90514 alone (it is dominated by the stronger dataset), which confirms Edgington as the right method for a convergence question. Among the Edgington genes, more change in opposite than in the same direction: the two PD forms partly affect the same genes but often in different directions.
+
+```{r}
+write.csv(across_dge_summary, file.path(results_dir, "06_across_dge_summary.csv"), row.names = FALSE)
+write.csv(across_dge,         file.path(results_dir, "06_across_datasets_dge.csv"), row.names = FALSE)
+write.csv(top_convergent,     file.path(results_dir, "06_convergent_genes.csv"),    row.names = FALSE)
+write.csv(top_divergent,      file.path(results_dir, "06_divergent_genes.csv"),     row.names = FALSE)
+ggsave(file.path(results_dir, "06_across_datasets_lfc.png"), p_across,
+       width = 8, height = 7, dpi = 300)
+```
+
+## 4.2 Isoform usage (DIU) and the joint gene + isoform evidence
+
+The same integration for DIU and for the joint (DGE + DIU) p-values. These have no direction, so only the p-values are combined.
+
+```{r}
+combine_across <- function(t1, t2, pcol) {
+  inner_join(
+    t1 %>% dplyr::select(gene_id, p_90514  = all_of(pcol)),
+    t2 %>% dplyr::select(gene_id, p_167529 = all_of(pcol)),
+    by = "gene_id"
+  ) %>%
+    rowwise() %>%
+    mutate(p_edgington = sump(c(p_90514, p_167529))$p,
+           p_fisher    = sumlog(c(p_90514, p_167529))$p) %>%
+    ungroup() %>%
+    mutate(padj_90514     = p.adjust(p_90514,     method = "fdr"),
+           padj_167529    = p.adjust(p_167529,    method = "fdr"),
+           padj_edgington = p.adjust(p_edgington, method = "fdr"),
+           padj_fisher    = p.adjust(p_fisher,    method = "fdr")) %>%
+    add_names()
+}
+
+across_diu   <- combine_across(diu_90514,   diu_167529,   "pvalue")
+across_joint <- combine_across(joint_90514, joint_167529, "p_joint")
+
+count_across <- function(x, layer) {
+  tibble(layer        = layer,
+         genes_tested = nrow(x),
+         sig_90514    = sum(x$padj_90514  < alpha),
+         sig_167529   = sum(x$padj_167529 < alpha),
+         sig_both     = sum(x$padj_90514 < alpha & x$padj_167529 < alpha),
+         edgington    = sum(x$padj_edgington < alpha),
+         fisher       = sum(x$padj_fisher < alpha))
+}
+
+across_summary <- bind_rows(
+  count_across(across_dge,   "DGE"),
+  count_across(across_diu,   "DIU"),
+  count_across(across_joint, "Joint (DGE + DIU)")
+)
+across_summary
+
+write.csv(across_summary, file.path(results_dir, "06_across_datasets_summary.csv"), row.names = FALSE)
+write.csv(across_diu,     file.path(results_dir, "06_across_datasets_diu.csv"),     row.names = FALSE)
+write.csv(across_joint,   file.path(results_dir, "06_across_datasets_joint.csv"),   row.names = FALSE)
+```
+
+# 5 Overlap tests (Fisher's exact test)
+
+Is the overlap between two gene lists larger than expected by chance? 2x2 table (significant in A yes/no x significant in B yes/no), one-sided test (`alternative = "greater"`). Background = genes tested in both analyses (Week 3: only genes that could have been significant belong in the universe).
+
+```{r}
+overlap_test <- function(sig_a, sig_b, label) {
+  tab <- table(factor(sig_a, levels = c(FALSE, TRUE)),
+               factor(sig_b, levels = c(FALSE, TRUE)))   # always 2x2, even with 0 hits
+  ft  <- fisher.test(tab, alternative = "greater")
+  tibble(comparison = label,
+         background = length(sig_a),
+         sig_A      = sum(sig_a),
+         sig_B      = sum(sig_b),
+         overlap    = sum(sig_a & sig_b),
+         expected   = round(sum(sig_a) * sum(sig_b) / length(sig_a), 1),
+         odds_ratio = unname(ft$estimate),
+         p_value    = ft$p.value)
+}
+
+overlaps <- bind_rows(
+  overlap_test(across_dge$padj_90514   < alpha, across_dge$padj_167529   < alpha, "DGE: PRKN vs LRRK2/iPD"),
+  overlap_test(across_diu$padj_90514   < alpha, across_diu$padj_167529   < alpha, "DIU: PRKN vs LRRK2/iPD"),
+  overlap_test(across_joint$padj_90514 < alpha, across_joint$padj_167529 < alpha, "Joint: PRKN vs LRRK2/iPD"),
+  overlap_test(joint_90514$sig_dge,  joint_90514$sig_diu,  "PRKN: DGE vs DIU"),
+  overlap_test(joint_167529$sig_dge, joint_167529$sig_diu, "LRRK2/iPD: DGE vs DIU")
+)
+overlaps
+
+write.csv(overlaps, file.path(results_dir, "06_overlap_tests.csv"), row.names = FALSE)
+```
+
+`expected` = overlap expected by chance (sig_A x sig_B / background). Odds ratio > 1 and a small p-value = more overlap than chance.
+
+# 6 Pathway level
+
+## 6.1 FCS on the integrated p-values
+
+As in the exercise: fgsea on GO Biological Process gene sets, with genes ranked by `-log10(p-value)` of the integrated analysis. This ranking has no direction, so `scoreType = "pos"` (tests whether a gene set is concentrated among the most affected genes). Same gene sets and size limits as tasks 2 and 3.
+
+```{r}
+BP_df   <- msigdbr(species = "Homo sapiens", category = "C5", subcategory = "GO:BP")
+BP_list <- split(BP_df$ensembl_gene, BP_df$gs_name)
+
+make_stats_p <- function(df, pcol) {
+  s <- setNames(-log10(df[[pcol]]), df$gene_id)
+  s <- s[is.finite(s)]
+  sort(s, decreasing = TRUE)
+}
+
+run_fcs <- function(df, pcol) {
+  fgseaMultilevel(pathways = BP_list, stats = make_stats_p(df, pcol),
+                  minSize = 15, maxSize = 500, scoreType = "pos")
+}
+
+fg_joint_90514  <- run_fcs(joint_90514,  "p_joint")       # gene + isoform, PRKN
+fg_joint_167529 <- run_fcs(joint_167529, "p_joint")       # gene + isoform, LRRK2/iPD
+fg_across_dge   <- run_fcs(across_dge,   "p_edgington")   # expression, both datasets
+fg_across_joint <- run_fcs(across_joint, "p_edgington")   # gene + isoform, both datasets
+```
+
+How many gene sets are significant, and how many only after integration? (compared with the FCS results of tasks 2 and 3)
+
+```{r}
+fcs_dge_90514  <- read_csv(file.path(results_dir, "04_GSE90514_fcs_go_bp.csv"),      show_col_types = FALSE)
+fcs_dge_167529 <- read_csv(file.path(results_dir, "04_GSE167529_fcs_go_bp.csv"),     show_col_types = FALSE)
+fcs_diu_90514  <- read_csv(file.path(results_dir, "03_GSE90514_diu_fcs_go_bp.csv"),  show_col_types = FALSE)
+fcs_diu_167529 <- read_csv(file.path(results_dir, "03_GSE167529_diu_fcs_go_bp.csv"), show_col_types = FALSE)
+
+sig_sets <- function(fg) fg$pathway[!is.na(fg$padj) & fg$padj < alpha]
+
+fcs_summary <- tibble(
+  analysis = c("PRKN: DGE", "PRKN: DIU", "PRKN: joint (Fisher)",
+               "LRRK2/iPD: DGE", "LRRK2/iPD: DIU", "LRRK2/iPD: joint (Fisher)",
+               "Both datasets: DGE (Edgington)", "Both datasets: joint (Edgington)"),
+  sig_gene_sets = c(length(sig_sets(fcs_dge_90514)),  length(sig_sets(fcs_diu_90514)),
+                    length(sig_sets(fg_joint_90514)),
+                    length(sig_sets(fcs_dge_167529)), length(sig_sets(fcs_diu_167529)),
+                    length(sig_sets(fg_joint_167529)),
+                    length(sig_sets(fg_across_dge)),  length(sig_sets(fg_across_joint)))
+)
+fcs_summary
+
+# Gene sets significant only after gene + isoform integration
+only_joint_90514  <- setdiff(sig_sets(fg_joint_90514),
+                             union(sig_sets(fcs_dge_90514),  sig_sets(fcs_diu_90514)))
+only_joint_167529 <- setdiff(sig_sets(fg_joint_167529),
+                             union(sig_sets(fcs_dge_167529), sig_sets(fcs_diu_167529)))
+length(only_joint_90514); length(only_joint_167529)
+
+# Top gene sets with consistent evidence in both datasets (gene + isoform)
+fg_across_joint %>%
+  as_tibble() %>%
+  filter(padj < alpha) %>%
+  arrange(padj) %>%
+  dplyr::select(pathway, NES, padj, size) %>%
+  head(15)
+```
+
+```{r}
+save_fg <- function(fg, file) {
+  fg <- as.data.frame(fg)
+  fg$leadingEdge <- sapply(fg$leadingEdge, paste, collapse = ";")
+  write.csv(fg, file.path(results_dir, file), row.names = FALSE)
+}
+save_fg(fg_joint_90514,  "06_fcs_joint_GSE90514.csv")
+save_fg(fg_joint_167529, "06_fcs_joint_GSE167529.csv")
+save_fg(fg_across_dge,   "06_fcs_across_dge.csv")
+save_fg(fg_across_joint, "06_fcs_across_joint.csv")
+write.csv(fcs_summary, file.path(results_dir, "06_fcs_summary.csv"), row.names = FALSE)
+```
+
+## 6.2 Pathway convergence with direction (DGE NES)
+
+The DGE gene-set results (task 2) have a direction (NES > 0 = up in PD, < 0 = down). Comparing them between datasets tests whether the two PD forms push the same processes in the same direction, even when few single genes overlap. Spearman correlation is rank-based, so a few extreme NES values cannot dominate.
+
+```{r}
+cross <- read_csv(file.path(results_dir, "04_go_bp_cross_study.csv"), show_col_types = FALSE)
+
+cor.test(cross$NES_GSE90514, cross$NES_GSE167529, method = "spearman")
+
+cross <- cross %>%
+  mutate(sig_both = padj_GSE90514 < alpha & padj_GSE167529 < alpha,
+         category = case_when(
+           sig_both & sign(NES_GSE90514) == sign(NES_GSE167529) ~ "Convergent (same direction)",
+           sig_both                                             ~ "Divergent (opposite direction)",
+           TRUE                                                 ~ "Not significant in both"),
+         category = factor(category, levels = c("Not significant in both",
+                                                "Divergent (opposite direction)",
+                                                "Convergent (same direction)")))
+table(cross$category)
+
+cross %>%
+  filter(category != "Not significant in both") %>%
+  arrange(category, padj_GSE167529) %>%
+  dplyr::select(pathway, NES_GSE90514, NES_GSE167529, padj_GSE90514, padj_GSE167529, category) %>%
+  head(20)
+
+p_nes <- ggplot(cross %>% arrange(category),
+                aes(x = NES_GSE90514, y = NES_GSE167529, colour = category)) +
+  geom_hline(yintercept = 0, colour = "grey70") +
+  geom_vline(xintercept = 0, colour = "grey70") +
+  geom_point(alpha = 0.6, size = 1.2) +
+  scale_colour_manual(values = c("Not significant in both"        = "grey85",
+                                 "Divergent (opposite direction)" = "#E07B6A",
+                                 "Convergent (same direction)"    = "#1F9EA8")) +
+  labs(x = "NES, GSE90514 (PRKN-PD)", y = "NES, GSE167529 (LRRK2/iPD)", colour = NULL,
+       title = "GO Biological Process shifts in gene expression across the two PD datasets") +
+  theme_minimal() +
+  theme(legend.position = "bottom")
+p_nes
+
+write.csv(cross, file.path(results_dir, "06_pathway_convergence_dge.csv"), row.names = FALSE)
+ggsave(file.path(results_dir, "06_pathway_convergence_dge.png"), p_nes, width = 8, height = 7, dpi = 300)
+```
+
+# 7 Integration via the network (exercise Approach 2)
+
+Virtual pulldown (Week 4) seeded with the **top 100 DGE genes** and the **top 100 DIU genes** (lowest Edgington p-value across both datasets) that are present in the PPI network. Only the top 100 are used: thousands of genes are significant (especially in DIU), and seeding with all of them would pull in most of the interactome instead of a focused network.
+
+```{r}
+load(file = "/home/projects/22140/exercise4.Rdata")   # gives inWeb (same file as task 0/1)
+
+connections_df <- inWeb[inWeb$inweb_cs >= 0.2, c("from", "to", "inweb_cs")]
+g <- graph_from_data_frame(connections_df, directed = FALSE)
+
+top_in_network <- function(df, n = 100) {
+  df %>%
+    filter(!is.na(symbol), symbol %in% V(g)$name) %>%
+    arrange(p_edgington) %>%
+    distinct(symbol, .keep_all = TRUE) %>%
+    slice_head(n = n) %>%
+    pull(symbol)
+}
+
+seeds_dge <- top_in_network(across_dge)
+seeds_diu <- top_in_network(across_diu)
+seeds     <- unique(c(seeds_dge, seeds_diu))
+length(seeds_dge); length(seeds_diu); length(seeds); length(intersect(seeds_dge, seeds_diu))
+```
+
+Filter function from task 1 / Week 4: keep proteins with at least `cutoff` of their interactions inside the pulldown (removes sticky and promiscuous proteins).
+
+```{r}
+filter_virtual_pulldown <- function(subGraph, parentGraph, cutoff) {
+  if (is.null(V(subGraph)$name) || is.null(V(parentGraph)$name))
+    stop("both graphs must have vertex 'name attributes.")
+  mode <- "all"
+  vn <- V(subGraph)$name
+  deg_full     <- degree(parentGraph, v = vn, mode = mode)   # degree in the full network
+  deg_internal <- degree(subGraph, mode = mode)              # degree inside the pulldown
+  res <- data.frame(node = vn, deg_internal = deg_internal, deg_full = deg_full,
+                    frac_internal = ifelse(deg_full > 0, deg_internal / deg_full, NA_real_),
+                    stringsAsFactors = FALSE)
+  nodes_to_keep <- res$node[!is.na(res$frac_internal) & res$frac_internal >= cutoff]
+  filteredSubGraph <- induced_subgraph(subGraph, vids = V(subGraph)[name %in% nodes_to_keep])
+  V(filteredSubGraph)$frac_internal <- res$frac_internal[match(V(filteredSubGraph)$name, res$node)]
+  filteredSubGraph
+}
+
+seed_neighbors <- ego(g, order = 1, nodes = V(g)[name %in% seeds], mode = "all")
+pull_nodes     <- unique(unlist(lapply(seed_neighbors, as_ids)))
+g_sub          <- induced_subgraph(g, vids = V(g)[name %in% pull_nodes])
+g_pull         <- filter_virtual_pulldown(g_sub, g, cutoff = 0.2)
+
+c(nodes_before = vcount(g_sub), nodes_after = vcount(g_pull), edges_after = ecount(g_pull))
+```
+
+Louvain clustering (resolution 0.4, as in the exercise and task 1).
+
+```{r}
+cl <- cluster_louvain(g_pull, weights = NULL, resolution = 0.4)
+V(g_pull)$cluster <- factor(membership(cl))
+sort(table(V(g_pull)$cluster), decreasing = TRUE)
+
+p_net <- ggraph(g_pull, layout = "fr") +
+  geom_edge_link(alpha = 0.1) +
+  geom_node_point(aes(colour = cluster), size = 1.5) +
+  labs(title = "Virtual pulldown from the top DGE and DIU genes (both datasets)") +
+  theme_void()
+p_net
+```
+
+For each cluster with 10 or more genes: Fisher's exact test of whether genes significant across both datasets (Edgington, FDR < 0.05) in DGE or in DIU are over- or under-represented in that cluster. Background = genes in the pulldown that were tested in that analysis.
+
+```{r}
+dge_flag <- across_dge %>% filter(!is.na(symbol)) %>% distinct(symbol, .keep_all = TRUE) %>%
+  transmute(symbol, sig_DGE = padj_edgington < alpha)
+diu_flag <- across_diu %>% filter(!is.na(symbol)) %>% distinct(symbol, .keep_all = TRUE) %>%
+  transmute(symbol, sig_DIU = padj_edgington < alpha)
+
+nodes <- tibble(symbol = V(g_pull)$name, cluster = as.character(V(g_pull)$cluster)) %>%
+  left_join(dge_flag, by = "symbol") %>%
+  left_join(diu_flag, by = "symbol")
+
+cluster_test <- function(nodes, flag) {
+  d   <- nodes %>% filter(!is.na(.data[[flag]]))
+  big <- d %>% count(cluster) %>% filter(n >= 10) %>% pull(cluster)
+  map_dfr(big, function(k) {
+    in_cl <- d$cluster == k
+    sig   <- d[[flag]]
+    tab   <- table(factor(in_cl, levels = c(FALSE, TRUE)), factor(sig, levels = c(FALSE, TRUE)))
+    ft    <- fisher.test(tab)
+    tibble(cluster = k, analysis = sub("sig_", "", flag),
+           genes_in_cluster = sum(in_cl), sig_in_cluster = sum(in_cl & sig),
+           odds_ratio = unname(ft$estimate), p_value = ft$p.value)
+  })
+}
+
+cluster_results <- bind_rows(cluster_test(nodes, "sig_DGE"),
+                             cluster_test(nodes, "sig_DIU")) %>%
+  mutate(padj = p.adjust(p_value, method = "fdr"))
+cluster_results %>% arrange(p_value)
+
+p_clusters <- ggplot(cluster_results,
+                     aes(x = cluster, y = -log10(p_value),
+                         fill = ifelse(odds_ratio > 1, "Enriched", "Depleted"))) +
+  geom_col() +
+  geom_hline(yintercept = -log10(0.05), linetype = "dashed") +
+  facet_wrap(~ analysis) +
+  labs(x = "Cluster", y = "-log10(p-value)", fill = NULL,
+       title = "Are DGE or DIU genes concentrated in specific network clusters?") +
+  theme_minimal()
+p_clusters
+```
+
+Which cluster is most enriched for DGE genes and which for DIU genes? ORA (Week 3, `fora`) on GO Biological Process assigns a biological function to them. Universe = all genes in the pulldown. `minSize` is lowered to 5 because gene sets are counted only within this small universe.
+
+```{r}
+BP_sym <- split(BP_df$gene_symbol, BP_df$gs_name)
+
+best_cluster <- function(a) {
+  cluster_results %>% filter(analysis == a, odds_ratio > 1) %>% arrange(p_value) %>%
+    slice_head(n = 1) %>% pull(cluster)
+}
+cl_dge <- best_cluster("DGE")
+cl_diu <- best_cluster("DIU")
+cl_dge; cl_diu
+
+ora_cluster <- function(k) {
+  if (length(k) == 0) return(NULL)
+  fora(pathways = BP_sym,
+       genes    = V(g_pull)$name[V(g_pull)$cluster == k],
+       universe = V(g_pull)$name,
+       minSize  = 5, maxSize = 500) %>%
+    as_tibble() %>%
+    arrange(padj)
+}
+
+ora_cl_dge <- ora_cluster(cl_dge)
+ora_cl_diu <- ora_cluster(cl_diu)
+if (!is.null(ora_cl_dge)) head(ora_cl_dge %>% dplyr::select(pathway, overlap, size, padj), 10)
+if (!is.null(ora_cl_diu)) head(ora_cl_diu %>% dplyr::select(pathway, overlap, size, padj), 10)
+```
+
+```{r}
+flatten_ora <- function(x) {
+  if (is.null(x)) return(NULL)
+  x %>% mutate(overlapGenes = sapply(overlapGenes, paste, collapse = ";"))
+}
+write.csv(nodes,           file.path(results_dir, "06_network_nodes_clusters.csv"),  row.names = FALSE)
+write.csv(cluster_results, file.path(results_dir, "06_network_cluster_tests.csv"),   row.names = FALSE)
+if (!is.null(ora_cl_dge)) write.csv(flatten_ora(ora_cl_dge),
+                                    file.path(results_dir, "06_network_ora_dge_cluster.csv"), row.names = FALSE)
+if (!is.null(ora_cl_diu)) write.csv(flatten_ora(ora_cl_diu),
+                                    file.path(results_dir, "06_network_ora_diu_cluster.csv"), row.names = FALSE)
+ggsave(file.path(results_dir, "06_network_clusters.png"),       p_net,      width = 8, height = 7, dpi = 300)
+ggsave(file.path(results_dir, "06_network_cluster_tests.png"),  p_clusters, width = 9, height = 5, dpi = 300)
+```
+
+# 8 Limitations
+
+- Fisher's method assumes independent p-values; DGE and DIU come from the same samples, so combined p-values may be somewhat optimistic.
+- Power differs strongly between the datasets (8 vs 21 samples; 925 vs 39 DEGs), so missing convergence can reflect power rather than biology.
+- DIU gene-level p-values (minimum p-value per gene, Week 6 method) inflate significance, especially in GSE167529.
+- Genes with identical fold changes (`n_identical > 1`) are probable duplicated-locus artifacts and are counted as one signal.
+- Fibroblasts are a peripheral model of PD; effects are expected to be small.
+
+```{r}
+sessionInfo()
+```
