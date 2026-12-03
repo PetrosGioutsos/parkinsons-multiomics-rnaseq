@@ -1,5 +1,5 @@
 ---
-title: "05_GO_ORA"
+title: "GO Over-Representation Analysis"
 format: html
 editor: visual
 ---
@@ -21,7 +21,7 @@ dge_90514 <- read_csv(
   file.path(results_dir,"04_GSE90514_dge_adjusted.csv"),
   show_col_types = FALSE
 )
-View(dge_90514)
+
 
 dge_167529 <- read_csv(
   file.path(results_dir,"04_GSE167529_dge_adjusted.csv"),
@@ -54,7 +54,7 @@ length(sig_167529)
 ### 1.2.2 Define the DGE background
 
 ```{r}
-# Extract genes with valid DGE test p-values
+# Use genes with available adjusted p-values as the ORA background
 bg_90514 <- dge_90514 %>%
   filter(!is.na(padj), !is.na(gene_id)) %>%
   pull(gene_id) %>%
@@ -698,3 +698,86 @@ print(dge_ora_fcs_summary)
 ```
 
 FCS identified more significant GO terms than ORA in both datasets. In GSE90514, 177 terms were shared between the two methods, showing some agreement. In GSE167529, ORA found no significant terms, while FCS identified 842. This suggests that FCS may capture broader biological signals that ORA misses when focusing only on significant genes.
+
+## 3.4 Shared significant GO terms between DGE ORA and FCS 
+
+```{r}
+dge_shared_90514 <- ora_90514_sig %>%
+  select(
+    pathway,
+    ora_padj = padj,
+    foldEnrichment
+  ) %>%
+  inner_join(
+    fcs_dge_90514_sig %>%
+      select(
+        pathway,
+        fcs_padj = padj,
+        NES
+      ),
+    by = "pathway"
+  ) %>%
+  arrange(ora_padj)
+
+
+print(head(dge_shared_90514, 10))
+```
+
+The top shared GO terms were mainly associated with tissue development, muscle development, and cell differentiation. All ten showed positive NES values in FCS and fold enrichment greater than 1 in ORA, indicating agreement between the two methods. However, several GO terms share genes and may reflect related biological processes.
+
+## 3.5 DIU vs. FCS
+
+```{r}
+# Extract significant DIU FCS pathways
+fcs_diu_90514_sig <- fcs_diu_90514 %>%
+  filter(!is.na(padj), padj < alpha)
+
+fcs_diu_167529_sig <- fcs_diu_167529 %>%
+  filter(!is.na(padj), padj < alpha)
+
+# Compare significant GO pathways between ORA and FCS
+diu_ora_fcs_summary <- tibble(
+  dataset = c("GSE90514", "GSE167529"),
+  ora_significant = c(
+    nrow(ora_diu_90514_sig),
+    nrow(ora_diu_167529_sig)
+  ),
+  fcs_significant = c(
+    nrow(fcs_diu_90514_sig),
+    nrow(fcs_diu_167529_sig)
+  ),
+  shared_significant = c(
+    length(intersect(ora_diu_90514_sig$pathway, fcs_diu_90514_sig$pathway)),
+    length(intersect(ora_diu_167529_sig$pathway, fcs_diu_167529_sig$pathway))
+  )
+)
+
+print(diu_ora_fcs_summary)
+
+```
+
+In GSE167529, ORA identified 658 significant GO terms and FCS identified 339, with 289 shared between the two methods. This shows considerable agreement, although ORA detected more enriched processes. In GSE90514, neither method found significant GO terms.
+
+## 3.6 Shared significant GO terms between DIU ORA and FCS 
+
+```{r}
+# Identify GO terms significant in both methods
+diu_shared_167529 <- ora_diu_167529_sig %>%
+  select(
+    pathway,
+    ora_padj = padj,
+    foldEnrichment
+  ) %>%
+  inner_join(
+    fcs_diu_167529_sig %>%
+      select(
+        pathway,
+        fcs_padj = padj,
+        NES
+      ),
+    by = "pathway"
+  ) %>%
+  arrange(ora_padj)
+
+print(head(diu_shared_167529, 10))
+```
