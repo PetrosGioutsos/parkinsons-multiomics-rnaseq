@@ -33,7 +33,10 @@ iso_167529 <- loadIsoformCountMatrix("GSE167529")
 gene_90514  <- extractGeneCountMatrixFromIsoCounts(iso_90514)
 gene_167529 <- extractGeneCountMatrixFromIsoCounts(iso_167529)
 
-# ------------------------------------------------------------------------------
+#loading the raw data and the functions from the course database to make them available in the R session. ISO fetches for both GSE the isoform count matrix for a dataset from the course server's database, we extract the table with the isoforms and the 8 samples for -14 and 42 samples for -29. GENE turns the isoform table into the gene table. for each sample it adds up the counts of all isoform belonging to the same age, we basically collect the amount of isoform per age of the sample.
+# for my part I will use the gene counts while taniya's part will use the isoform counts 
+
+#------------------------------------------------------------------------------
 # 2. Download & parse raw GEO metadata
 # ------------------------------------------------------------------------------
 # A. GSE90514 (Series Matrix)
@@ -41,25 +44,27 @@ parse_geo_meta <- function(url, destfile) {
   if (!file.exists(destfile)) {
     download.file(url = url, destfile = destfile, mode = "wb")
   }
-  lines <- readLines(destfile)
-  sample_lines <- lines[grepl("^!Sample_", lines)]
-  parsed <- strsplit(sample_lines, "\t")
-  attr_names <- make.unique(gsub("^!Sample_", "", sapply(parsed, `[`, 1)))
+  lines <- readLines(destfile) #unzip the .gz file automatically 
+  sample_lines <- lines[grepl("^!Sample_", lines)] #check the starting line if it starts with ^!Sample_ then it will be kept. 
+  parsed <- strsplit(sample_lines, "\t") #each line becomes a list of pieces, with name and values 
+  attr_names <- make.unique(gsub("^!Sample_", "", sapply(parsed, `[`, 1))) #Takes the first piece of every line, the property name such as !Sample_title and removes the prefix making the title a title
   
   df <- as.data.frame(
-    lapply(parsed, function(x) gsub('^"|"$', "", x[-1])),
-    stringsAsFactors = FALSE
+    lapply(parsed, function(x) gsub('^"|"$', "", x[-1])), #clean the data
+    stringsAsFactors = FALSE #places the clean values side by side as columns of a table, each column has one value per sample 
   )
-  colnames(df) <- attr_names
-  rownames(df) <- df$geo_accession
+  colnames(df) <- attr_names #names the column
+  rownames(df) <- df$geo_accession #the GSM IDs is used as row name, each row can be looked up by sample ID. 
   df
 }
 
-dir.create("../data/_raw", showWarning = FALSE, recursive = TRUE)
-meta_90514_raw <- parse_geo_meta(
+dir.create("../data/_raw", showWarning = FALSE, recursive = TRUE) #make a foulder if it does not exist 
+meta_90514_raw <- parse_geo_meta( 
   "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE90nnn/GSE90514/matrix/GSE90514_series_matrix.txt.gz",
   "../data/_raw/GSE90514_series_matrix.txt.gz"
-)
+) # runs the whole function for the GSE-14
+
+#here the information for -14 is downloaded and its exported to table for easier reading. Recall that in GEO the data are stored in one line. the function parse_geo_meta splits the line in a table. 
 
 # B. GSE167529 (SOFT file — combines all platforms/batches in one file)
 soft_file <- "../data/_raw/GSE167529_family.soft.gz"
@@ -72,15 +77,15 @@ if (!file.exists(soft_file)) {
 }
 
 soft_lines    <- readLines(soft_file)
-sample_starts <- grep("^\\^SAMPLE = ", soft_lines)
-sample_ends   <- c(sample_starts[-1] - 1, length(soft_lines))
+sample_starts <- grep("^\\^SAMPLE = ", soft_lines) #find the line numbers of every line starting with sample..., it representes the start of each block (aka each sample) 
+sample_ends   <- c(sample_starts[-1] - 1, length(soft_lines)) # end of the block, one line before the one of the next start basically
 
 meta_167529_raw <- do.call(rbind, lapply(seq_along(sample_starts), function(i) {
-  block <- soft_lines[sample_starts[i]:sample_ends[i]]
-  gsm   <- sub("^\\^SAMPLE = ", "", block[1])
-  title <- sub("^!Sample_title = ", "", grep("^!Sample_title = ", block, value = TRUE)[1])
-  plat  <- sub("^!Sample_platform_id = ", "", grep("^!Sample_platform_id = ", block, value = TRUE)[1])
-  chars <- sub("^!Sample_characteristics_ch1 = ", "", grep("^!Sample_characteristics_ch1 = ", block, value = TRUE))
+  block <- soft_lines[sample_starts[i]:sample_ends[i]] #removed the lines of block i, which is the number of lines where each block is
+  gsm   <- sub("^\\^SAMPLE = ", "", block[1]) #removes the first line and leaved the GSM ID
+  title <- sub("^!Sample_title = ", "", grep("^!Sample_title = ", block, value = TRUE)[1]) #finds the title line and removes the label, it leaves the title.
+  plat  <- sub("^!Sample_platform_id = ", "", grep("^!Sample_platform_id = ", block, value = TRUE)[1]) #extraction of the platform ID and storing of the value
+  chars <- sub("^!Sample_characteristics_ch1 = ", "", grep("^!Sample_characteristics_ch1 = ", block, value = TRUE)) #same so removes the label and leaves the value
   data.frame(
     geo_accession    = gsm,
     title            = title,
@@ -88,24 +93,27 @@ meta_167529_raw <- do.call(rbind, lapply(seq_along(sample_starts), function(i) {
     characteristics  = paste(chars, collapse = " | "),
     stringsAsFactors = FALSE
   )
-}))
-rownames(meta_167529_raw) <- meta_167529_raw$geo_accession
+})) #builds one row with 4 columns to collect all the information, creation of the table basically
+rownames(meta_167529_raw) <- meta_167529_raw$geo_accession #the table is organized based on the GSM IDs row names 
+#we join the characteristics together in one text field to keep it simple, we tranfomrm each of the SOFT block into one row of the columns where each column stores values of a ceratin characteristic.
+
+#the same as previous chunk but for the GSE-29, the code is different cuz the information were saved differently. the SOFT was used instead of the series matrix. the difference here is that SOFT samples have one block of lines per sample, so the same method cannot be used to extract the data. 
 
 # ------------------------------------------------------------------------------
 # 3. Clean metadata & map patient age (AAD from Table 2, PMC8636510)
 # ------------------------------------------------------------------------------
 # A. GSE90514
-meta_90514 <- meta_90514_raw[colnames(gene_90514), ]
+meta_90514 <- meta_90514_raw[colnames(gene_90514), ] #order the sample in the same order as the count table. basically both in the count table and in the metadata rows after reodering we want the same GSM in the same position so when the DESeq2 is applied it takes the right GSM with the right characteristics value 
 meta_90514$condition <- factor(
-  ifelse(grepl("healthy control", meta_90514$characteristics_ch1, ignore.case = TRUE),
+  ifelse(grepl("healthy control", meta_90514$characteristics_ch1, ignore.case = TRUE), #grepl checks that each of the samples contains information, and ifelse transforms the control to TRUE and the PD to FALSE
          "Control", "PD"),
   levels = c("Control", "PD")
-)
+)  #stores the control as a category reference ground 
 meta_90514$gender <- factor(
   trimws(sub("^gender:\\s*", "", meta_90514$characteristics_ch1.2, ignore.case = TRUE))
-)
-meta_90514 <- meta_90514[, c("geo_accession", "title", "condition", "gender")]
-stopifnot(all(rownames(meta_90514) == colnames(gene_90514)))
+) # sub removes the gender label by just leaving the value 
+meta_90514 <- meta_90514[, c("geo_accession", "title", "condition", "gender")] #keeps only the 4 columns and drops the other 39 raw ones
+stopifnot(all(rownames(meta_90514) == colnames(gene_90514))) #if we have a mismatch in between the 2 tabels it displays error it stops the script
 
 # B. GSE167529
 extract_field <- function(x, key) {
@@ -113,19 +121,19 @@ extract_field <- function(x, key) {
   ifelse(grepl(pattern, x, ignore.case = TRUE),
          trimws(sub(pattern, "\\1", x, ignore.case = TRUE)),
          NA_character_)
-}
+} #same reordering as for GSE-14
 
 meta_167529 <- meta_167529_raw[colnames(gene_167529), ]
-meta_167529$disease_raw <- extract_field(meta_167529$characteristics, "disease state")
+meta_167529$disease_raw <- extract_field(meta_167529$characteristics, "disease state") #pulls out the disease label
 meta_167529$condition <- factor(
   ifelse(grepl("healthy control", meta_167529$disease_raw, ignore.case = TRUE),
          "Control", "PD"),
-  levels = c("Control", "PD")
+  levels = c("Control", "PD") # changes the healthy ones to control and puts the rest as PD, this pools the PD from all the causes in one label (PD)
 )
-meta_167529$glucose <- factor(extract_field(meta_167529$characteristics, "glucose"))
+meta_167529$glucose <- factor(extract_field(meta_167529$characteristics, "glucose")) 
 meta_167529$gender  <- factor(extract_field(meta_167529$characteristics, "gender"))
-meta_167529$batch   <- factor(extract_field(meta_167529$characteristics, "batch"))
-meta_167529$run     <- factor(meta_167529$platform_id)
+meta_167529$batch   <- factor(extract_field(meta_167529$characteristics, "batch")) #pull out each field and make it a category
+meta_167529$run     <- factor(meta_167529$platform_id) #uses the sequencing platfoem as the run variable for the batch effects checks 
 
 # Age-at-Donation (AAD) lookup from Table 2 of PMC8636510
 aad_lookup <- c(
@@ -134,7 +142,7 @@ aad_lookup <- c(
   "SP-17" = 52, "FOX-019-001" = 71, "FOX-075-001" = 51, "FOX-015-001" = 68,
   "SP-08" = 66, "IPD-008" = 65, "CTRL-001" = 68, "CTRL-002" = 73,
   "CTRL-003" = 55, "FOX-076-001" = 61, "FOX-069-001" = 64
-)
+) #table for the age at donation to be added to each sample id
 
 extract_donor <- function(titles) {
   x <- sub("^[^(]*\\(", "", titles)                    # drop everything up to "("
@@ -148,19 +156,24 @@ meta_167529$donor_id   <- extract_donor(meta_167529$title)
 meta_167529$age        <- as.numeric(aad_lookup[meta_167529$donor_id])
 meta_167529$age_scaled <- as.numeric(scale(meta_167529$age))
 meta_167529$age_group  <- factor(ifelse(meta_167529$age >= 60, ">=60", "<60"))
-stopifnot(!any(is.na(meta_167529$age)), all(rownames(meta_167529) == colnames(gene_167529)))
+stopifnot(!any(is.na(meta_167529$age)), all(rownames(meta_167529) == colnames(gene_167529))) #basically connects each id to the age and meanwhile checks if any of them has no age 
+
+#chunk number 3 cleans the two raw metadata tables!! since we only need some information for this analysis the rest are removed, and in case of GSE-29 the age fromt the study table is added (remember not added for GSE-14 because there are not enough data for young people and one data fucks the whole prediction, and the results cannot be determined based on the age or patient's state)
 
 # ------------------------------------------------------------------------------
 # 4. Subset GSE167529 to 25 mM glucose (main analysis) & align isoform matrices
 # ------------------------------------------------------------------------------
-keep_25mM <- grepl("25", meta_167529$glucose)
-gene_167529_25mM <- gene_167529[, keep_25mM]
+keep_25mM <- grepl("25", meta_167529$glucose) #seeks for 25 if not its dropped 
+gene_167529_25mM <- gene_167529[, keep_25mM] #results in 67186 genes x 21 samples 
 meta_167529_25mM <- droplevels(meta_167529[keep_25mM, ])
-meta_167529_25mM$age_scaled <- as.numeric(scale(meta_167529_25mM$age))
+meta_167529_25mM$age_scaled <- as.numeric(scale(meta_167529_25mM$age)) #recalculates the standardized age within the 21 kept samples
 
-iso_90514_aligned <- iso_90514[, rownames(meta_90514)]
-iso_167529_all42  <- iso_167529[, rownames(meta_167529)]
-iso_167529_25mM   <- iso_167529[, rownames(meta_167529_25mM)]
+#for taniya's part: 
+iso_90514_aligned <- iso_90514[, rownames(meta_90514)] #orders the isoform columns in the same way as the cleaned data 
+iso_167529_all42  <- iso_167529[, rownames(meta_167529)] #reorders here as well
+iso_167529_25mM   <- iso_167529[, rownames(meta_167529_25mM)] #isoforms from the 25mM analysis
+
+#with the group we decided to only analyze the 25mM samples for the GSE-29 so here we go from 42 samples to 21, aka one per donor. we chose the 25 since its more comparable to the other study (25mM is also where the fibroblasts were also grown in)
 
 # ------------------------------------------------------------------------------
 # 5. Save clean .rds files to shared group_4/data folder
@@ -215,4 +228,4 @@ isoInfo <- read_rds("/home/projects/22140/exam_data/Homo_sapiens.GRCh38.107.chr_
 ```{r}
 prkn_file <- file.path(results_dir, "03_GSE90514_dexseq.rds")
 lrrk2_file <- file.path(results_dir, "03_GSE167529_dexseq.rds")
-```
+``` #organization for taniya's analysis
