@@ -1,5 +1,5 @@
 ---
-title: "Task 3: Differential Isoform Usage (DIU) + FCS"
+title: "Differential Isoform Usage Analysis (DEXSeq) / PCA / FCS"
 format: html
 ---
 
@@ -182,15 +182,15 @@ library(msigdbr)
 alpha <- 0.05
 
 collapse_to_gene <- function(dxr) {
-  dxr %>%
-    as.data.frame() %>%
-    as_tibble() %>%
-    filter(!is.na(stat)) %>%
+  dxr |>
+    as.data.frame() |>
+    as_tibble() |>
+    filter(!is.na(stat)) |>
     dplyr::select(gene_id = groupID, isoform_id = featureID, stat,
-                  log2FC = starts_with("log2fold"), pvalue, padj) %>%
-    group_by(gene_id) %>%
-    slice_min(order_by = pvalue, n = 1, with_ties = FALSE) %>%
-    ungroup() %>%
+                  log2FC = starts_with("log2fold"), pvalue, padj) |>
+    group_by(gene_id) |>
+    slice_min(order_by = pvalue, n = 1, with_ties = FALSE) |>
+    ungroup() |>
     mutate(padj = p.adjust(pvalue, method = "fdr"),
            gene_id = sub("\\.\\d+$", "", gene_id))
 }
@@ -213,9 +213,11 @@ deseq_prkn  <- read.csv(file.path(results_dir, "04_GSE90514_dge_adjusted.csv"))
 deseq_lrrk2 <- read.csv(file.path(results_dir, "04_GSE167529_dge_adjusted.csv"))
 
 compare_dex_deseq <- function(dex_gene, deseq_gene) {
-  inner_join(dex_gene   %>% transmute(gene_id, DEXSeq = !is.na(padj) & padj < alpha),
-             deseq_gene %>% transmute(gene_id, DESeq2 = !is.na(padj) & padj < alpha),
-             by = "gene_id") %>%
+  inner_join(dex_gene |> 
+               transmute(gene_id, DEXSeq = !is.na(padj) & padj < alpha),
+             deseq_gene |> 
+               transmute(gene_id, DESeq2 = !is.na(padj) & padj < alpha),
+             by = "gene_id") |>
     with(table(DEXSeq, DESeq2))
 }
 ```
@@ -264,9 +266,11 @@ sum(fg_dex_lrrk2$padj < alpha, na.rm = TRUE)   # significant gene sets, DIU LRRK
 How many gene sets are significant in DIU, DGE or both, and how well do the NES values agree?
 ```{r}
 compare_sets <- function(fg_deseq, fg_dex) {
-  inner_join(fg_deseq %>% transmute(pathway, NES_de = NES, padj_de = padj),
-             fg_dex   %>% transmute(pathway, NES_dx = NES, padj_dx = padj),
-             by = "pathway") %>%
+  inner_join(fg_deseq |> 
+               transmute(pathway, NES_de = NES, padj_de = padj),
+             fg_dex   |> 
+               transmute(pathway, NES_dx = NES, padj_dx = padj),
+             by = "pathway") |>
     mutate(sig_cat = case_when(
       padj_de < alpha & padj_dx < alpha  ~ "Both",
       padj_de < alpha & padj_dx >= alpha ~ "DESeq2 only",
