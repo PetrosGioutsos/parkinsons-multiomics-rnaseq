@@ -406,7 +406,7 @@ p_bp
 
 PCA plots.
 ```{r}
-pdf(file.path(results_dir, "04_qc_pca_plots.pdf"), width = 8, height = 5.5)
+pdf(file.path(results_dir, "02_qc_pca_plots.pdf"), width = 8, height = 5.5)
 print(p1_90514)
 print(p2_90514)
 print(p1_167529)
@@ -419,20 +419,20 @@ dev.off()
 
 Differential expression and FCS results.
 ```{r}
-write.csv(deg_summary,      file.path(results_dir, "04_deg_summary.csv"),        row.names = FALSE)
-write.csv(res_90514_gender, file.path(results_dir, "04_GSE90514_dge_adjusted.csv"),       row.names = FALSE)
-write.csv(res_167529_adj,   file.path(results_dir, "04_GSE167529_dge_adjusted.csv"),      row.names = FALSE)
+write.csv(deg_summary,      file.path(results_dir, "02_deg_summary.csv"),        row.names = FALSE)
+write.csv(res_90514_gender, file.path(results_dir, "02_GSE90514_dge_adjusted.csv"),       row.names = FALSE)
+write.csv(res_167529_adj,   file.path(results_dir, "02_GSE167529_dge_adjusted.csv"),      row.names = FALSE)
 
 save_fg <- function(fg, file) {
   fg <- as.data.frame(fg)
   fg$leadingEdge <- sapply(fg$leadingEdge, paste, collapse = ";")
   write.csv(fg, file.path(results_dir, file), row.names = FALSE)
 }
-save_fg(fg_90514,  "04_GSE90514_fcs_go_bp.csv")
-save_fg(fg_167529, "04_GSE167529_fcs_go_bp.csv")
+save_fg(fg_90514,  "02_GSE90514_fcs_go_bp.csv")
+save_fg(fg_167529, "02_GSE167529_fcs_go_bp.csv")
 write.csv(bp_comp, file.path(results_dir, "04_go_bp_cross_study.csv"), row.names = FALSE)
 
-pdf(file.path(results_dir, "04_dge_fcs_plots.pdf"), width = 8, height = 6)
+pdf(file.path(results_dir, "02_dge_fcs_plots.pdf"), width = 8, height = 6)
 print(v_90514)
 print(v_167529)
 print(p_bp)

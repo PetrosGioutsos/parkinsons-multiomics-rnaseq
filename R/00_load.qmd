@@ -93,7 +93,7 @@ meta_167529_raw <- do.call(rbind, lapply(seq_along(sample_starts), function(i) {
     characteristics  = paste(chars, collapse = " | "),
     stringsAsFactors = FALSE
   )
-})) #builds one row with 4 columns to collect all the information, creation of the table basically
+})) # builds one row with 4 columns to collect all the information, creation of the table basically
 rownames(meta_167529_raw) <- meta_167529_raw$geo_accession #the table is organized based on the GSM IDs row names 
 #we join the characteristics together in one text field to keep it simple, we tranfomrm each of the SOFT block into one row of the columns where each column stores values of a ceratin characteristic.
 
