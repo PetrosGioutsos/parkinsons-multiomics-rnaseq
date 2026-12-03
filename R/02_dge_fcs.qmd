@@ -4,6 +4,7 @@ format: html
 ---
 
 Library loading
+
 ```{r}
 library(tidyverse)
 library(DESeq2)
@@ -12,6 +13,7 @@ library(msigdbr)
 ```
 
 Paths are relative to this file (the `R/` folder).
+
 ```{r}
 data_dir    <- "../data/"
 results_dir <- "../results"
@@ -34,9 +36,10 @@ meta_167529_25mM <- readRDS(paste0(data_dir, "GSE167529_25mM_meta.rds")) #mathch
 meta_167529      <- readRDS(paste0(data_dir, "GSE167529_all42_meta.rds")) #sample info of all the 42 samples, used for the tables design, used to show why the 25mM only was chosen 
 
 #takes the data created in 00
-``` 
+```
 
 Convert the design variables to factors, and check that the sample order is the same in the counts and the metadata.
+
 ```{r}
 meta_90514$condition <- factor(meta_90514$condition, levels = c("Control", "PD")) #makes the control the reference level 
 meta_90514$gender    <- factor(meta_90514$gender) #makes sex a factor
@@ -55,12 +58,14 @@ all(rownames(meta_167529_25mM) == colnames(gene_167529_25mM))   # same ... must 
 ## Design balance and confounder checks
 
 GSE90514: condition x gender.
+
 ```{r}
 table(meta_90514$condition, meta_90514$gender)
 #checks the spread of the sex along the samples, to know how each sex affects equally to the results. since it is balanced the PD effect is reliable
 ```
 
 GSE167529, all 42 samples: glucose x condition / batch / sequencing run.
+
 ```{r}
 table(meta_167529$glucose, meta_167529$condition)
 table(meta_167529$glucose, meta_167529$batch)
@@ -69,6 +74,7 @@ table(meta_167529$glucose, meta_167529$run)
 ```
 
 GSE167529, 25 mM only: is any confounder unbalanced between PD and Control?
+
 ```{r}
 table(meta_167529_25mM$condition, meta_167529_25mM$gender) 
 table(meta_167529_25mM$condition, meta_167529_25mM$batch)
@@ -82,6 +88,7 @@ tapply(meta_167529_25mM$age, meta_167529_25mM$condition, summary) #age summary (
 ## Library sizes
 
 Total read counts per sample, in millions.
+
 ```{r}
 round(colSums(gene_90514) / 1e6, 2)
 summary(round(colSums(gene_167529_25mM) / 1e6, 2))
@@ -92,6 +99,7 @@ summary(round(colSums(gene_167529_25mM) / 1e6, 2))
 ## Low-count filtering
 
 Keep genes with at least 10 reads in at least as many samples as the smallest group has (4 for GSE90514, 9 for GSE167529). This is the same filter as in the DIU analysis (task 3).
+
 ```{r}
 gene_90514_filt  <- round(gene_90514[rowSums(gene_90514 >= 10) >= 4, ])
 gene_167529_filt <- round(gene_167529_25mM[rowSums(gene_167529_25mM >= 10) >= 9, ])
@@ -103,7 +111,8 @@ nrow(gene_167529_filt)
 
 ## Gene sets and gene names
 
-GO:BP gene sets from MSigDB (collection C5, GO:BP). Newer msigdbr versions use collection/subcollection instead of category/subcategory. The same table is used to translate Ensembl IDs to gene symbols in the result tables. 
+GO:BP gene sets from MSigDB (collection C5, GO:BP). Newer msigdbr versions use collection/subcollection instead of category/subcategory. The same table is used to translate Ensembl IDs to gene symbols in the result tables.
+
 ```{r}
 BP_df   <- msigdbr(species = "Homo sapiens", category = "C5", subcategory = "GO:BP") #download from the public gene set database 
 BP_list <- split(BP_df$ensembl_gene, BP_df$gs_name) #groups the ensemble IDs by pathway name, format needed for fgsea 
@@ -118,6 +127,7 @@ ens2sym <- setNames(id_map$gene_symbol, id_map$ensembl_gene) #builds the lookup 
 ```
 
 Helper to turn a DESeq2 result into a table with gene IDs (Ensembl version removed) and symbols.
+
 ```{r}
 res_to_df <- function(res) {
   df <- as.data.frame(res)
@@ -131,6 +141,7 @@ res_to_df <- function(res) {
 ## Dataset 1: PRKN (GSE90514)
 
 ### PCA
+
 ```{r}
 dds_pca_90514 <- DESeqDataSetFromMatrix(countData = round(gene_90514),
                                         colData   = meta_90514,
@@ -149,6 +160,7 @@ p2_90514
 ```
 
 ### DESeq2 without and with gender
+
 ```{r}
 dds_90514 <- DESeqDataSetFromMatrix(countData = gene_90514_filt,
                                     colData   = meta_90514,
@@ -167,6 +179,7 @@ res_90514_gender <- res_to_df(results(dds_90514_gender, contrast = c("condition"
 ```
 
 How many genes are significant, and how many are found by both models?
+
 ```{r}
 signif_90514        <- res_90514$gene_id[!is.na(res_90514$padj) & res_90514$padj < alpha]
 signif_90514_gender <- res_90514_gender$gene_id[!is.na(res_90514_gender$padj) & res_90514_gender$padj < alpha]
@@ -179,6 +192,7 @@ length(intersect(signif_90514, signif_90514_gender))
 ## Dataset 2: LRRK2 / sporadic PD (GSE167529, 25 mM)
 
 ### PCA
+
 ```{r}
 dds_pca_167529 <- DESeqDataSetFromMatrix(countData = round(gene_167529_25mM),
                                          colData   = meta_167529_25mM,
@@ -205,6 +219,7 @@ p5_167529
 ```
 
 ### DESeq2 without and with batch + gender + age
+
 ```{r}
 dds_167529 <- DESeqDataSetFromMatrix(countData = gene_167529_filt,
                                      colData   = meta_167529_25mM,
@@ -221,6 +236,7 @@ res_167529_adj <- res_to_df(results(dds_167529_adj, contrast = c("condition", "P
 ```
 
 How many genes are significant, and how many are found by both models?
+
 ```{r}
 signif_167529     <- res_167529$gene_id[!is.na(res_167529$padj) & res_167529$padj < alpha]
 signif_167529_adj <- res_167529_adj$gene_id[!is.na(res_167529_adj$padj) & res_167529_adj$padj < alpha]
@@ -233,6 +249,7 @@ length(intersect(signif_167529, signif_167529_adj))
 ## Summary of differentially expressed genes
 
 The adjusted models are used from here on.
+
 ```{r}
 summarize_deg <- function(df, label) {
   sig <- !is.na(df$padj) & df$padj < alpha
@@ -254,6 +271,7 @@ deg_summary
 ```
 
 Top 10 genes per dataset.
+
 ```{r}
 res_90514_gender |> 
   arrange(padj) |> #smaller to largest
@@ -266,6 +284,7 @@ res_167529_adj |>
 ```
 
 Genes significant in both datasets.
+
 ```{r}
 overlap_ids <- intersect(signif_90514_gender, signif_167529_adj)
 length(overlap_ids)
@@ -282,6 +301,7 @@ inner_join(
 ```
 
 Volcano plots.
+
 ```{r}
 make_volcano <- function(df, title_txt) {
   df |>
@@ -309,6 +329,7 @@ v_167529
 ## FCS with fgsea
 
 Genes ranked by the DESeq2 `stat` value: positive = higher in PD, negative = higher in Control.
+
 ```{r}
 make_stats <- function(df) {
   myStats <- setNames(df$stat, df$gene_id)
@@ -328,6 +349,7 @@ fg_167529 <- fgseaMultilevel(pathways = BP_list, stats = stats_167529,
 ```
 
 Number of significant gene sets and the top 10 per dataset.
+
 ```{r}
 fg_sig_90514  <- fg_90514  |> 
   arrange(padj) |> 
@@ -348,6 +370,7 @@ fg_sig_167529 |>
 ```
 
 Top gene set: enrichment plot and the first 3 leading-edge genes.
+
 ```{r}
 if (nrow(fg_sig_90514) > 0) {
   print(plotEnrichment(BP_list[[fg_sig_90514$pathway[1]]], stats_90514) +
@@ -365,6 +388,7 @@ if (nrow(fg_sig_167529) > 0) {
 ## Comparison of the two datasets at gene-set level
 
 Gene sets significant in both datasets, and the Spearman correlation of NES.
+
 ```{r}
 bp_comp <- inner_join(
   fg_90514 |> 
@@ -379,6 +403,7 @@ cor(bp_comp$NES_GSE90514, bp_comp$NES_GSE167529, method = "spearman", use = "com
 ```
 
 Top 15 gene sets in both datasets.
+
 ```{r}
 top_names <- head(bp_comp$pathway, 15)
 
@@ -405,6 +430,7 @@ p_bp
 ## Save results
 
 PCA plots.
+
 ```{r}
 pdf(file.path(results_dir, "02_qc_pca_plots.pdf"), width = 8, height = 5.5)
 print(p1_90514)
@@ -418,6 +444,7 @@ dev.off()
 ```
 
 Differential expression and FCS results.
+
 ```{r}
 write.csv(deg_summary,      file.path(results_dir, "02_deg_summary.csv"),        row.names = FALSE)
 write.csv(res_90514_gender, file.path(results_dir, "02_GSE90514_dge_adjusted.csv"),       row.names = FALSE)
