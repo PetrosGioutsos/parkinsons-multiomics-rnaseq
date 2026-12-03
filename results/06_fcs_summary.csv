@@ -1,0 +1,9 @@
+"analysis","sig_gene_sets"
+"PRKN: DGE",481
+"PRKN: DIU",0
+"PRKN: joint (Fisher)",11
+"LRRK2/iPD: DGE",842
+"LRRK2/iPD: DIU",339
+"LRRK2/iPD: joint (Fisher)",210
+"Both datasets: DGE (Edgington)",63
+"Both datasets: joint (Edgington)",517
