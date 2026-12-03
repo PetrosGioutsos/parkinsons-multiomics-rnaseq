@@ -453,7 +453,7 @@ write.csv(cross, file.path(results_dir, "06_pathway_convergence_dge.csv"), row.n
 ggsave(file.path(results_dir, "06_pathway_convergence_dge.png"), p_nes, width = 8, height = 7, dpi = 300)
 ```
 
-# 7 Integration via the network (exercise Approach 2)
+# 7 Integration via the network (exercise Approach 2) -> Exploratory (maybe not used in the presentation)
 
 Virtual pulldown (Week 4) seeded with the **top 100 DGE genes** and the **top 100 DIU genes** (lowest Edgington p-value across both datasets) that are present in the PPI network. Only the top 100 are used: thousands of genes are significant (especially in DIU), and seeding with all of them would pull in most of the interactome instead of a focused network.
 
