@@ -15,15 +15,16 @@ library("fgsea")
 ## 1.1 Load differential gene expression results
 
 ```{r}
+results_dir <- "../results"
 # Load adjusted DGE results for both datasets
 dge_90514 <- read_csv(
-  file.path("results/04_GSE90514_dge_adjusted.csv"),
+  file.path(results_dir,"04_GSE90514_dge_adjusted.csv"),
   show_col_types = FALSE
 )
 View(dge_90514)
 
 dge_167529 <- read_csv(
-  file.path("results/04_GSE167529_dge_adjusted.csv"),
+  file.path(results_dir,"04_GSE167529_dge_adjusted.csv"),
   show_col_types = FALSE
 )
 ```
@@ -360,12 +361,12 @@ The DGE-based GO ORA identified 372 significantly enriched biological processes 
 ```{r}
 # Load gene-level DIU results for both datasets
 diu_90514 <- read_csv(
-  file.path("results/03_GSE90514_diu_gene_level.csv"),
+  file.path(results_dir,"03_GSE90514_diu_gene_level.csv"),
   show_col_types = FALSE
 )
 
 diu_167529 <- read_csv(
-  file.path("results/03_GSE167529_diu_gene_level.csv"),
+  file.path(results_dir,"03_GSE167529_diu_gene_level.csv"),
   show_col_types = FALSE
 )
 
@@ -613,23 +614,23 @@ print(diu_comparison)
 ```{r}
 # Import DGE FCS results
 fcs_dge_90514 <- read_csv(
-  "results/04_GSE90514_fcs_go_bp.csv",
+  file.path(results_dir,"04_GSE90514_fcs_go_bp.csv"),
   show_col_types = FALSE
 )
 
 fcs_dge_167529 <- read_csv(
-  "results/04_GSE167529_fcs_go_bp.csv",
+  file.path(results_dir,"04_GSE167529_fcs_go_bp.csv"),
   show_col_types = FALSE
 )
 
 # Import DIU FCS results
 fcs_diu_90514 <- read_csv(
-  "results/03_GSE90514_diu_fcs_go_bp.csv",
+  file.path(results_dir,"03_GSE90514_diu_fcs_go_bp.csv"),
   show_col_types = FALSE
 )
 
 fcs_diu_167529 <- read_csv(
-  "results/03_GSE167529_diu_fcs_go_bp.csv",
+  file.path(results_dir,"03_GSE167529_diu_fcs_go_bp.csv"),
   show_col_types = FALSE
 )
 
