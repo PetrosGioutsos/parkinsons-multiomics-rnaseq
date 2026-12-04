@@ -472,7 +472,7 @@ save_fg <- function(fg, file) {
 }
 save_fg(fg_90514,  "02_GSE90514_fcs_go_bp.csv")
 save_fg(fg_167529, "02_GSE167529_fcs_go_bp.csv")
-write.csv(bp_comp, file.path(results_dir, "04_go_bp_cross_study.csv"), row.names = FALSE)
+write.csv(bp_comp, file.path(results_dir, "02_go_bp_cross_study.csv"), row.names = FALSE)
 
 pdf(file.path(results_dir, "02_dge_fcs_plots.pdf"), width = 8, height = 6)
 print(v_90514)
