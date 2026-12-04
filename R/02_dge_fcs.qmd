@@ -187,6 +187,7 @@ signif_90514_gender <- res_90514_gender$gene_id[!is.na(res_90514_gender$padj) & 
 length(signif_90514)
 length(signif_90514_gender)
 length(intersect(signif_90514, signif_90514_gender))
+#
 ```
 
 ## Dataset 2: LRRK2 / sporadic PD (GSE167529, 25 mM)
@@ -367,15 +368,16 @@ fg_sig_90514  |>
 fg_sig_167529 |> 
   dplyr::select(pathway, NES, padj, size) |> 
   head(10)
+#checks the most significant pathways for each dataset, the significance counts when the padj is below 0.05(alpha)
 ```
 
 Top gene set: enrichment plot and the first 3 leading-edge genes.
 
 ```{r}
-if (nrow(fg_sig_90514) > 0) {
-  print(plotEnrichment(BP_list[[fg_sig_90514$pathway[1]]], stats_90514) +
+if (nrow(fg_sig_90514) > 0) { #check that there is a significant pathway
+  print(plotEnrichment(BP_list[[fg_sig_90514$pathway[1]]], stats_90514) + #same from the table, from the top pathway 
           labs(title = paste0("GSE90514: ", fg_sig_90514$pathway[1])))
-  print(ens2sym[head(fg_sig_90514$leadingEdge[[1]], 3)])
+  print(ens2sym[head(fg_sig_90514$leadingEdge[[1]], 3)]) #as done in class, each dark line is a pathway gene and its running enrichment score, when it passes a dark tick(pathway gene) it goes up, when it passes any other gene it goes down
 }
 
 if (nrow(fg_sig_167529) > 0) {
@@ -383,6 +385,7 @@ if (nrow(fg_sig_167529) > 0) {
           labs(title = paste0("GSE167529: ", fg_sig_167529$pathway[1])))
   print(ens2sym[head(fg_sig_167529$leadingEdge[[1]], 3)])
 }
+#takes the most significant pathway from each dataset and plots the enrichment plot, it also prints the first 3 leading edge genes. 
 ```
 
 ## Comparison of the two datasets at gene-set level
@@ -400,6 +403,7 @@ bp_comp <- inner_join(
 
 sum(bp_comp$padj_GSE90514 < alpha & bp_comp$padj_GSE167529 < alpha, na.rm = TRUE)
 cor(bp_comp$NES_GSE90514, bp_comp$NES_GSE167529, method = "spearman", use = "complete.obs")
+#checks if the same pathway behavior is similar between the two dataset, the results shows that 162 pathways are significant in both datasets, and the spearman correlation is -0,10 which means that there is almost no relationship between how the 2 datasets shift pathways, and are very slightly opposite. most of the gene so dont agree on the pathway direction 
 ```
 
 Top 15 gene sets in both datasets.
@@ -416,15 +420,26 @@ bp_plot_df <- bind_rows(
   mutate(pathway = gsub("^GOBP_", "", pathway),
          sig = ifelse(padj < alpha, "FDR < 0.05", "FDR >= 0.05"))
 
+bp_plot_df <- bp_plot_df |>
+  mutate(pathway = str_to_sentence(gsub("_", " ", pathway)),     # "AXON_DEVELOPMENT" -> "Axon development"
+         pathway = str_trunc(pathway, 45),                       # cut very long names
+         Dataset = recode(Dataset,
+                          "GSE90514"          = "PRKN-PD\n(GSE90514)",
+                          "GSE167529 (25 mM)" = "LRRK2/iPD\n(GSE167529)"))
+
 p_bp <- ggplot(bp_plot_df, aes(x = Dataset, y = reorder(pathway, NES),
                                color = NES, size = -log10(padj))) +
   geom_point(aes(shape = sig)) +
-  scale_color_gradient2(low = "#2166AC", mid = "white", high = "#B2182B", midpoint = 0) +
+  scale_color_gradient2(low = "#2166AC", mid = "grey85", high = "#B2182B", midpoint = 0) +
   scale_shape_manual(values = c("FDR < 0.05" = 16, "FDR >= 0.05" = 1)) +
-  labs(x = "", y = "", size = "-log10(FDR)", shape = "Significance",
-       title = "GO:BP FCS comparison (PD vs Control)") +
-  theme_bw()
+  scale_size_continuous(range = c(2, 8)) +
+  labs(x = NULL, y = NULL, size = "-log10(FDR)", shape = NULL,
+       title = "Top 15 GO:BP pathways (FCS, PD vs Control)") +
+    theme(panel.grid.major.x = element_blank(),
+        plot.title.position = "plot",
+        legend.justification = "top")
 p_bp
+#shows the significance of the pathways, shows the NES aka normalized enrichment score according to a colored legend, blue negative so tend to be down in PD, while red positive is up in PD. the size of the dot (FDR aka false discovery rate) is the padj aka the adjusted p-value calculated by fgsea using Benjamini–Hochberg method (adjustes the cut off for the weaker resulst based on how many tests you run)
 ```
 
 ## Save results
