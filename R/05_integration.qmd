@@ -1,5 +1,5 @@
 ---
-title: "Task 5: Multi-omics integration"
+title: "Multi-omics integration"
 format: html
 ---
 
