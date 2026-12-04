@@ -61,7 +61,7 @@ parse_geo_meta <- function(url, destfile) {
   df
 }
 
-dir.create("../data/_raw", showWarning = FALSE, recursive = TRUE) #make a foulder if it does not exist 
+dir.create("../data/_raw", showWarning = FALSE, recursive = TRUE) #make a folder if it does not exist 
 meta_90514_raw <- parse_geo_meta( 
   "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE90nnn/GSE90514/matrix/GSE90514_series_matrix.txt.gz",
   "../data/_raw/GSE90514_series_matrix.txt.gz"
