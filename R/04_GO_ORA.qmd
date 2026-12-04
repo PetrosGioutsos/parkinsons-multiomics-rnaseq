@@ -18,13 +18,13 @@ library("fgsea")
 results_dir <- "../results"
 # Load adjusted DGE results for both datasets
 dge_90514 <- read_csv(
-  file.path(results_dir,"04_GSE90514_dge_adjusted.csv"),
+  file.path(results_dir,"02_GSE90514_dge_adjusted.csv"),
   show_col_types = FALSE
 )
 
 
 dge_167529 <- read_csv(
-  file.path(results_dir,"04_GSE167529_dge_adjusted.csv"),
+  file.path(results_dir,"02_GSE167529_dge_adjusted.csv"),
   show_col_types = FALSE
 )
 ```
@@ -287,26 +287,61 @@ go_dotplot <- ggplot(
 ) +
   geom_point(
     aes(size = overlap, color = neg_log10_FDR),
-    alpha = 0.85
+    alpha = 0.9
   ) +
   scale_color_viridis_c() +
-  scale_size_continuous(range = c(3, 9)) +
+  scale_size_continuous(range = c(3, 8)) +
   labs(
-    title = "GO Biological Process Enrichment",
-    subtitle = "GSE90514 — PRKN-associated PD vs Control",
+    title = "GSE90514 — DGE",
     x = "Fold enrichment",
     y = NULL,
     size = "Gene overlap",
-    color = expression(-log[10]("FDR"))
+    color = "-log10(FDR)"
   ) +
   theme_minimal(base_size = 12) +
   theme(
-    plot.title = element_text(face = "bold"),
+    plot.title = element_text(
+      face = "bold",
+      size = 15,
+      hjust = 0.5
+    ),
+    axis.text.y = element_text(
+      size = 11,
+      color = "black"
+    ),
+    axis.text.x = element_text(
+      size = 10,
+      color = "black"
+    ),
+    axis.title.x = element_text(
+      size = 12,
+      color = "black"
+    ),
     panel.grid.minor = element_blank(),
-    legend.position = "right"
+    panel.grid.major.y = element_blank(),
+    panel.grid.major.x = element_line(
+      color = "grey90",
+      linewidth = 0.3
+    ),
+    legend.position = "right",
+    legend.title = element_text(size = 10),
+    legend.text = element_text(size = 9),
+    plot.margin = margin(5, 5, 5, 5),
+    plot.background = element_rect(
+      fill = "white",
+      color = NA
+    )
   )
 
 print(go_dotplot)
+ggsave(
+  "../results/05_go_ora_dge_GSE90514.png",
+  plot = go_dotplot,
+  width = 9,
+  height = 5,
+  dpi = 300,
+  bg = "white"
+)
 ```
 
 ## 1.11 Inspecting the top 10 GO Terms in GSE167529
@@ -557,13 +592,12 @@ go_dotplot_diu <- ggplot(
 ) +
   geom_point(
     aes(size = overlap, color = neg_log10_FDR),
-    alpha = 0.85
+    alpha = 0.9
   ) +
   scale_color_viridis_c() +
-  scale_size_continuous(range = c(3, 9)) +
+  scale_size_continuous(range = c(3, 8)) +
   labs(
-    title = "GO Biological Process Enrichment — DIU",
-    subtitle = "GSE167529 — Pooled PD vs Control",
+    title = "GSE167529 — DIU",
     x = "Fold enrichment",
     y = NULL,
     size = "Gene overlap",
@@ -571,12 +605,48 @@ go_dotplot_diu <- ggplot(
   ) +
   theme_minimal(base_size = 12) +
   theme(
-    plot.title = element_text(face = "bold"),
+    plot.title = element_text(
+      face = "bold",
+      size = 15,
+      hjust = 0.5
+    ),
+    axis.text.y = element_text(
+      size = 11,
+      color = "black"
+    ),
+    axis.text.x = element_text(
+      size = 10,
+      color = "black"
+    ),
+    axis.title.x = element_text(
+      size = 12,
+      color = "black"
+    ),
     panel.grid.minor = element_blank(),
-    legend.position = "right"
+    panel.grid.major.y = element_blank(),
+    panel.grid.major.x = element_line(
+      color = "grey90",
+      linewidth = 0.3
+    ),
+    legend.position = "right",
+    legend.title = element_text(size = 10),
+    legend.text = element_text(size = 9),
+    plot.margin = margin(5, 5, 5, 5),
+    plot.background = element_rect(
+      fill = "white",
+      color = NA
+    )
   )
 
 print(go_dotplot_diu)
+ggsave(
+  "../results/05_go_ora_diu_GSE167529.png",
+  plot = go_dotplot_diu,
+  width = 9,
+  height = 5,
+  dpi = 300,
+  bg = "white"
+)
 ```
 
 ## 2.9 comparing DGE ORA results
@@ -614,12 +684,12 @@ print(diu_comparison)
 ```{r}
 # Import DGE FCS results
 fcs_dge_90514 <- read_csv(
-  file.path(results_dir,"04_GSE90514_fcs_go_bp.csv"),
+  file.path(results_dir,"02_GSE90514_fcs_go_bp.csv"),
   show_col_types = FALSE
 )
 
 fcs_dge_167529 <- read_csv(
-  file.path(results_dir,"04_GSE167529_fcs_go_bp.csv"),
+  file.path(results_dir,"02_GSE167529_fcs_go_bp.csv"),
   show_col_types = FALSE
 )
 
@@ -699,7 +769,7 @@ print(dge_ora_fcs_summary)
 
 FCS identified more significant GO terms than ORA in both datasets. In GSE90514, 177 terms were shared between the two methods, showing some agreement. In GSE167529, ORA found no significant terms, while FCS identified 842. This suggests that FCS may capture broader biological signals that ORA misses when focusing only on significant genes.
 
-## 3.4 Shared significant GO terms between DGE ORA and FCS 
+## 3.4 Shared significant GO terms between DGE ORA and FCS
 
 ```{r}
 dge_shared_90514 <- ora_90514_sig %>%
@@ -758,7 +828,7 @@ print(diu_ora_fcs_summary)
 
 In GSE167529, ORA identified 658 significant GO terms and FCS identified 339, with 289 shared between the two methods. This shows considerable agreement, although ORA detected more enriched processes. In GSE90514, neither method found significant GO terms.
 
-## 3.6 Shared significant GO terms between DIU ORA and FCS 
+## 3.6 Shared significant GO terms between DIU ORA and FCS
 
 ```{r}
 # Identify GO terms significant in both methods
@@ -780,4 +850,85 @@ diu_shared_167529 <- ora_diu_167529_sig %>%
   arrange(ora_padj)
 
 print(head(diu_shared_167529, 10))
+```
+
+```{r}
+# Save GO ORA results
+
+results_dir <- "../results"
+
+# Convert overlapGenes from a list to text for CSV export
+prepare_ora_export <- function(ora_result) {
+  ora_result %>%
+    mutate(
+      overlapGenes = vapply(
+        overlapGenes,
+        function(genes) paste(genes, collapse = ";"),
+        character(1)
+      )
+    )
+}
+
+# Save DGE ORA results
+write_csv(
+  prepare_ora_export(ora_90514),
+  file.path(results_dir, "04_go_ora_dge_GSE90514.csv")
+)
+
+write_csv(
+  prepare_ora_export(ora_167529),
+  file.path(results_dir, "04_go_ora_dge_GSE167529.csv")
+)
+
+# Save DIU ORA results
+write_csv(
+  prepare_ora_export(ora_diu_90514),
+  file.path(results_dir, "04_go_ora_diu_GSE90514.csv")
+)
+
+write_csv(
+  prepare_ora_export(ora_diu_167529),
+  file.path(results_dir, "04_go_ora_diu_GSE167529.csv")
+)
+
+# Save ORA vs FCS summaries
+write_csv(
+  dge_ora_fcs_summary,
+  file.path(results_dir, "04_go_ora_dge_fcs_summary.csv")
+)
+
+write_csv(
+  diu_ora_fcs_summary,
+  file.path(results_dir, "04_go_ora_diu_fcs_summary.csv")
+)
+
+# Save shared significant GO terms
+write_csv(
+  dge_shared_90514,
+  file.path(results_dir, "04_go_ora_dge_fcs_shared_GSE90514.csv")
+)
+
+write_csv(
+  diu_shared_167529,
+  file.path(results_dir, "04_go_ora_diu_fcs_shared_GSE167529.csv")
+)
+
+# Save final GO enrichment plots
+ggsave(
+  file.path(results_dir, "04_go_ora_dge_GSE90514.png"),
+  plot = go_dotplot,
+  width = 10,
+  height = 6,
+  dpi = 300
+)
+
+ggsave(
+  file.path(results_dir, "04_go_ora_diu_GSE167529.png"),
+  plot = go_dotplot_diu,
+  width = 10,
+  height = 6,
+  dpi = 300
+)
+
+
 ```
