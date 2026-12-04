@@ -10,6 +10,25 @@ library(DESeq2)
 library(DEXSeq)
 ```
 
+## Load data
+
+```{r}
+options(bitmapType = "cairo")
+
+data_dir    <- "../data/"
+results_dir <- "../results"
+dir.create(results_dir, showWarnings = FALSE, recursive = TRUE)
+
+iso_prkn   <- readRDS(paste0(data_dir, "GSE90514_iso_counts.rds"))
+meta_prkn  <- readRDS(paste0(data_dir, "GSE90514_meta.rds"))
+iso_lrrk2  <- readRDS(paste0(data_dir, "GSE167529_25mM_iso_counts.rds"))
+meta_lrrk2 <- readRDS(paste0(data_dir, "GSE167529_25mM_meta.rds"))
+
+isoInfo <- read_rds("/home/projects/22140/exam_data/Homo_sapiens.GRCh38.107.chr_patch_hapl_scaff_tx_info.Rds")
+
+prkn_file  <- file.path(results_dir, "03_GSE90514_dexseq.rds")
+lrrk2_file <- file.path(results_dir, "03_GSE167529_dexseq.rds")
+```
 
 ## Step 1: Filter isoforms
 
@@ -209,8 +228,8 @@ write.csv(dex_gene_lrrk2, file.path(results_dir, "03_GSE167529_diu_gene_level.cs
 
 DGE results from task 2. Fisher's exact test checks whether more genes are significant in both analyses than expected by chance. Only genes tested in both analyses are used.
 ```{r}
-deseq_prkn  <- read.csv(file.path(results_dir, "04_GSE90514_dge_adjusted.csv"))
-deseq_lrrk2 <- read.csv(file.path(results_dir, "04_GSE167529_dge_adjusted.csv"))
+deseq_prkn  <- read.csv(file.path(results_dir, "02_GSE90514_dge_adjusted.csv"))
+deseq_lrrk2 <- read.csv(file.path(results_dir, "02_GSE167529_dge_adjusted.csv"))
 
 compare_dex_deseq <- function(dex_gene, deseq_gene) {
   inner_join(dex_gene |> 
