@@ -1,0 +1,363 @@
+"symbol","cluster","seed","sig_DGE","status","sig_DIU"
+"RGPD3","1",FALSE,FALSE,"Not significant",NA
+"SGK1","1",FALSE,FALSE,"Not significant",TRUE
+"TNFRSF10A","1",FALSE,FALSE,"Not significant",FALSE
+"DNM1L","1",FALSE,FALSE,"Not significant",TRUE
+"BIN1","2",FALSE,FALSE,"Not significant",TRUE
+"HSPB6","1",FALSE,FALSE,"Not significant",NA
+"DVL1","1",FALSE,FALSE,"Not significant",TRUE
+"DVL2","2",FALSE,FALSE,"Not significant",TRUE
+"RGPD8","1",FALSE,FALSE,"Not significant",TRUE
+"PSMA7","1",FALSE,FALSE,"Not significant",TRUE
+"PLD2","1",FALSE,FALSE,"Not significant",TRUE
+"HGS","2",FALSE,FALSE,"Not significant",TRUE
+"RAB29","1",FALSE,FALSE,"Not significant",TRUE
+"PPP1R12A","1",FALSE,FALSE,"Not significant",TRUE
+"SEC16A","2",FALSE,FALSE,"Not significant",TRUE
+"GPR37","1",FALSE,NA,NA,NA
+"TLR3","1",FALSE,FALSE,"Not significant",FALSE
+"SEPTIN4","1",FALSE,FALSE,"Not significant",FALSE
+"MAP3K7","1",FALSE,FALSE,"Not significant",TRUE
+"HTRA2","1",FALSE,FALSE,"Not significant",TRUE
+"LAT","2",FALSE,FALSE,"Not significant",FALSE
+"AP1G1","2",FALSE,FALSE,"Not significant",TRUE
+"ENSA","1",FALSE,FALSE,"Not significant",TRUE
+"PRKN","1",TRUE,FALSE,"Not significant",NA
+"OPA1","1",FALSE,FALSE,"Not significant",TRUE
+"SNX3","3",FALSE,FALSE,"Not significant",TRUE
+"SNAP91","2",FALSE,NA,NA,NA
+"SNX2","3",FALSE,FALSE,"Not significant",TRUE
+"CTSV","2",FALSE,FALSE,"Not significant",NA
+"VPS26A","3",FALSE,FALSE,"Not significant",FALSE
+"MTRF1","1",FALSE,FALSE,"Not significant",TRUE
+"GRAP2","2",FALSE,NA,NA,NA
+"PIAS2","1",FALSE,FALSE,"Not significant",FALSE
+"TPPP","1",FALSE,NA,NA,NA
+"TOMM70","1",FALSE,FALSE,"Not significant",FALSE
+"SEC24D","2",FALSE,FALSE,"Not significant",TRUE
+"AP2A2","2",FALSE,FALSE,"Not significant",TRUE
+"SEC31A","2",FALSE,FALSE,"Not significant",TRUE
+"MFN2","1",FALSE,FALSE,"Not significant",TRUE
+"SEC24A","2",FALSE,FALSE,"Not significant",FALSE
+"SEC24B","2",FALSE,FALSE,"Not significant",FALSE
+"TDP2","1",FALSE,FALSE,"Not significant",FALSE
+"AP2A1","2",FALSE,FALSE,"Not significant",FALSE
+"BAG2","1",FALSE,FALSE,"Not significant",NA
+"TOMM40","1",FALSE,FALSE,"Not significant",FALSE
+"SOD1","1",FALSE,FALSE,"Not significant",FALSE
+"EGFR","1",FALSE,FALSE,"Not significant",FALSE
+"TNF","1",FALSE,NA,NA,NA
+"CD4","2",FALSE,FALSE,"Not significant",NA
+"TRBV12-3","2",FALSE,NA,NA,NA
+"TRAV8-4","2",FALSE,NA,NA,NA
+"HLA-DRA","2",TRUE,NA,NA,NA
+"HLA-DQA2","2",FALSE,NA,NA,NA
+"HLA-DQA1","2",FALSE,FALSE,"Not significant",NA
+"HLA-DRB1","2",FALSE,NA,NA,NA
+"HLA-DQB1","2",FALSE,NA,NA,NA
+"CRYAB","1",FALSE,FALSE,"Not significant",TRUE
+"MBP","2",FALSE,FALSE,"Not significant",TRUE
+"RAF1","1",FALSE,FALSE,"Not significant",TRUE
+"GBA1","1",TRUE,NA,NA,NA
+"PRNP","1",FALSE,FALSE,"Not significant",TRUE
+"CD74","2",FALSE,FALSE,"Not significant",FALSE
+"CD3D","2",FALSE,NA,NA,NA
+"GAPDH","1",FALSE,FALSE,"Not significant",TRUE
+"TRBV7-9","2",FALSE,NA,NA,NA
+"TRAV29DV5","2",FALSE,NA,NA,NA
+"HLA-DPB1","2",FALSE,FALSE,"Not significant",FALSE
+"MT1A","1",FALSE,NA,NA,NA
+"MT1E","1",FALSE,FALSE,"Not significant",FALSE
+"HSPB1","1",FALSE,FALSE,"Not significant",FALSE
+"PRKCG","1",FALSE,NA,NA,NA
+"SLC25A5","1",FALSE,FALSE,"Not significant",FALSE
+"HLA-DQB2","2",FALSE,NA,NA,NA
+"LCK","2",FALSE,NA,NA,NA
+"HLA-DOA","2",FALSE,NA,NA,NA
+"CKM","1",FALSE,NA,NA,NA
+"TH","1",FALSE,NA,NA,NA
+"CTSD","2",FALSE,FALSE,"Not significant",TRUE
+"TUBB","1",FALSE,FALSE,"Not significant",FALSE
+"PSAP","1",FALSE,FALSE,"Not significant",FALSE
+"CTSL","2",FALSE,FALSE,"Not significant",TRUE
+"CD3E","2",FALSE,NA,NA,NA
+"HSP90AA1","1",FALSE,FALSE,"Not significant",FALSE
+"SLC3A2","1",FALSE,FALSE,"Not significant",TRUE
+"HSP90AB1","1",FALSE,FALSE,"Not significant",FALSE
+"SYP","1",FALSE,FALSE,"Not significant",NA
+"PTPRC","2",FALSE,FALSE,"Not significant",NA
+"CD63","2",FALSE,FALSE,"Not significant",FALSE
+"FBP1","1",FALSE,NA,NA,NA
+"CLTA","2",FALSE,FALSE,"Not significant",TRUE
+"CLTB","2",FALSE,FALSE,"Not significant",FALSE
+"CD3G","2",FALSE,NA,NA,NA
+"FGR","1",FALSE,FALSE,"Not significant",NA
+"UCHL1","1",FALSE,FALSE,"Not significant",FALSE
+"RGPD2","1",FALSE,FALSE,"Not significant",NA
+"HSPA1A","1",FALSE,FALSE,"Not significant",FALSE
+"HSPA1B","1",FALSE,FALSE,"Not significant",FALSE
+"BCL2","1",FALSE,FALSE,"Not significant",TRUE
+"MAPT","1",TRUE,FALSE,"Not significant",NA
+"HSPD1","1",FALSE,FALSE,"Not significant",TRUE
+"IGF2R","2",FALSE,FALSE,"Not significant",TRUE
+"SLC25A4","1",FALSE,FALSE,"Not significant",FALSE
+"SLC25A6","1",FALSE,FALSE,"Not significant",FALSE
+"CKMT1B","1",FALSE,NA,NA,NA
+"CKMT1A","1",FALSE,NA,NA,NA
+"LAMP2","1",FALSE,FALSE,"Not significant",TRUE
+"HLA-DRB4","2",FALSE,NA,NA,NA
+"HLA-DOB","2",FALSE,NA,NA,NA
+"GYS1","1",FALSE,FALSE,"Not significant",FALSE
+"PRKAR2A","1",FALSE,FALSE,"Not significant",FALSE
+"CREB1","1",FALSE,FALSE,"Not significant",TRUE
+"HSPA6","1",FALSE,NA,NA,NA
+"SYN1","1",FALSE,FALSE,"Not significant",NA
+"PSMC3","1",FALSE,FALSE,"Not significant",FALSE
+"TCP1","1",FALSE,FALSE,"Not significant",TRUE
+"PLCG1","2",FALSE,FALSE,"Not significant",TRUE
+"HLA-DPA1","2",FALSE,FALSE,"Not significant",NA
+"RAB3A","1",FALSE,FALSE,"Not significant",NA
+"RAB5A","2",FALSE,FALSE,"Not significant",TRUE
+"CD247","2",FALSE,NA,NA,NA
+"VDAC1","1",FALSE,FALSE,"Not significant",TRUE
+"TGM2","1",FALSE,FALSE,"Not significant",FALSE
+"CBL","2",FALSE,FALSE,"Not significant",FALSE
+"PRKACB","1",FALSE,FALSE,"Not significant",FALSE
+"TGM1","1",FALSE,FALSE,"Not significant",NA
+"SFPQ","1",FALSE,FALSE,"Not significant",TRUE
+"RPS6KB1","1",FALSE,FALSE,"Not significant",TRUE
+"SLC6A2","1",FALSE,NA,NA,NA
+"GRK2","1",FALSE,FALSE,"Not significant",FALSE
+"DNAJB1","1",FALSE,FALSE,"Not significant",FALSE
+"CTSS","2",FALSE,FALSE,"Not significant",TRUE
+"PSMA4","1",FALSE,FALSE,"Not significant",TRUE
+"YWHAQ","1",FALSE,FALSE,"Not significant",TRUE
+"CD82","2",FALSE,FALSE,"Not significant",FALSE
+"CANX","2",FALSE,FALSE,"Not significant",TRUE
+"HLA-DMA","2",FALSE,FALSE,"Not significant",FALSE
+"HLA-DMB","2",FALSE,NA,NA,NA
+"PRKAR2B","1",FALSE,FALSE,"Not significant",NA
+"SLC6A4","1",FALSE,NA,NA,NA
+"DNAJA1","1",FALSE,FALSE,"Not significant",FALSE
+"AKT1","1",FALSE,FALSE,"Not significant",TRUE
+"YWHAB","1",FALSE,FALSE,"Not significant",FALSE
+"PYCR1","1",FALSE,FALSE,"Not significant",FALSE
+"STX2","1",FALSE,FALSE,"Not significant",TRUE
+"HSPA1L","1",FALSE,FALSE,"Not significant",NA
+"HSPA4","1",FALSE,FALSE,"Not significant",FALSE
+"NOS2","1",FALSE,NA,NA,NA
+"PSMC2","1",FALSE,FALSE,"Not significant",TRUE
+"SNCA","1",TRUE,FALSE,"Not significant",FALSE
+"HSPA9","1",FALSE,FALSE,"Not significant",TRUE
+"VHL","1",FALSE,FALSE,"Not significant",TRUE
+"RGS2","1",FALSE,FALSE,"Not significant",NA
+"CSK","2",FALSE,FALSE,"Not significant",FALSE
+"EPS15","2",FALSE,FALSE,"Not significant",TRUE
+"HTT","1",FALSE,FALSE,"Not significant",TRUE
+"NR4A2","1",TRUE,FALSE,"Not significant",FALSE
+"ZAP70","2",FALSE,NA,NA,NA
+"VDAC2","1",FALSE,FALSE,"Not significant",TRUE
+"MAP2K3","1",FALSE,FALSE,"Not significant",FALSE
+"MAP1B","1",FALSE,FALSE,"Not significant",FALSE
+"NEDD4","1",FALSE,FALSE,"Not significant",TRUE
+"IQGAP1","1",FALSE,FALSE,"Not significant",FALSE
+"CSN1S1","1",FALSE,NA,NA,NA
+"CSNK1A1","1",FALSE,FALSE,"Not significant",TRUE
+"SLC11A2","1",FALSE,TRUE,"Convergent",TRUE
+"ARRB1","2",FALSE,FALSE,"Not significant",FALSE
+"GSK3A","1",FALSE,FALSE,"Not significant",TRUE
+"GSK3B","1",FALSE,FALSE,"Not significant",TRUE
+"DNM2","2",FALSE,FALSE,"Not significant",TRUE
+"RAB7A","3",FALSE,FALSE,"Not significant",FALSE
+"MAP2K6","1",FALSE,FALSE,"Not significant",FALSE
+"LIMK1","1",FALSE,FALSE,"Not significant",TRUE
+"AP2S1","2",FALSE,FALSE,"Not significant",TRUE
+"SEC24C","2",FALSE,FALSE,"Not significant",FALSE
+"ATXN3","1",FALSE,FALSE,"Not significant",TRUE
+"HSPA2","1",FALSE,FALSE,"Not significant",FALSE
+"PTPN5","1",FALSE,NA,NA,NA
+"PSMD4","1",FALSE,FALSE,"Not significant",TRUE
+"VCP","1",FALSE,FALSE,"Not significant",TRUE
+"AP1S2","2",FALSE,FALSE,"Not significant",TRUE
+"HDAC4","1",FALSE,FALSE,"Not significant",FALSE
+"RAB38","1",FALSE,FALSE,"Not significant",NA
+"PTEN","1",FALSE,FALSE,"Not significant",TRUE
+"UBE2G2","1",FALSE,FALSE,"Not significant",TRUE
+"SNAP25","1",FALSE,FALSE,"Not significant",NA
+"PRPS1","1",FALSE,FALSE,"Not significant",TRUE
+"RAB5B","1",FALSE,FALSE,"Not significant",FALSE
+"UBE2M","1",FALSE,FALSE,"Not significant",FALSE
+"STX1B","1",FALSE,FALSE,"Not significant",NA
+"AP1S1","2",FALSE,FALSE,"Not significant",FALSE
+"YWHAG","1",FALSE,FALSE,"Not significant",NA
+"PPP1CA","1",FALSE,FALSE,"Not significant",TRUE
+"PSMC1","1",FALSE,FALSE,"Not significant",TRUE
+"UBE2G1","1",FALSE,FALSE,"Not significant",TRUE
+"AP2B1","2",FALSE,FALSE,"Not significant",TRUE
+"VAMP2","2",FALSE,FALSE,"Not significant",FALSE
+"YWHAZ","1",FALSE,FALSE,"Not significant",TRUE
+"RACK1","1",FALSE,FALSE,"Not significant",TRUE
+"UBE2L3","1",FALSE,FALSE,"Not significant",FALSE
+"TUBA1B","1",FALSE,FALSE,"Not significant",FALSE
+"CSNK1G2","1",FALSE,FALSE,"Not significant",FALSE
+"HLA-DRB3","2",FALSE,NA,NA,NA
+"ARF1","2",FALSE,FALSE,"Not significant",TRUE
+"CDK5","1",FALSE,FALSE,"Not significant",FALSE
+"CLTC","2",FALSE,FALSE,"Not significant",TRUE
+"SLC6A3","1",FALSE,NA,NA,NA
+"PRKCE","1",FALSE,FALSE,"Not significant",TRUE
+"FKBP4","1",FALSE,FALSE,"Not significant",FALSE
+"CAV1","1",FALSE,FALSE,"Not significant",TRUE
+"PRKCQ","2",FALSE,NA,NA,NA
+"YWHAH","1",FALSE,FALSE,"Not significant",TRUE
+"DNM1","2",FALSE,FALSE,"Not significant",TRUE
+"EEF1A2","1",FALSE,FALSE,"Not significant",NA
+"PRKCD","1",FALSE,FALSE,"Not significant",TRUE
+"SLC18A2","1",FALSE,FALSE,"Not significant",NA
+"PTPN11","2",FALSE,FALSE,"Not significant",TRUE
+"BAX","1",FALSE,FALSE,"Not significant",FALSE
+"AP1B1","2",FALSE,FALSE,"Not significant",FALSE
+"SREBF2","2",FALSE,FALSE,"Not significant",TRUE
+"PTPRJ","2",FALSE,FALSE,"Not significant",FALSE
+"TRAP1","1",FALSE,FALSE,"Not significant",TRUE
+"LCP2","2",FALSE,NA,NA,NA
+"TARDBP","1",FALSE,FALSE,"Not significant",TRUE
+"AIMP2","1",FALSE,FALSE,"Not significant",FALSE
+"FADD","1",FALSE,FALSE,"Not significant",NA
+"PSMD2","1",FALSE,FALSE,"Not significant",TRUE
+"STX3","1",FALSE,FALSE,"Not significant",TRUE
+"PLD1","1",FALSE,FALSE,"Not significant",TRUE
+"UBE2V1","1",FALSE,FALSE,"Not significant",TRUE
+"SQSTM1","1",FALSE,FALSE,"Not significant",TRUE
+"TUBB3","1",FALSE,FALSE,"Not significant",TRUE
+"PIN1","1",FALSE,FALSE,"Not significant",FALSE
+"EIF4EBP1","1",FALSE,FALSE,"Not significant",NA
+"RIPK1","1",FALSE,FALSE,"Not significant",TRUE
+"NAE1","1",FALSE,FALSE,"Not significant",TRUE
+"SNX1","3",FALSE,FALSE,"Not significant",TRUE
+"DYRK1A","1",FALSE,FALSE,"Not significant",FALSE
+"RAB32","1",TRUE,FALSE,"Not significant",NA
+"PTK6","1",FALSE,FALSE,"Not significant",NA
+"TUBB2A","1",FALSE,FALSE,"Not significant",FALSE
+"SCARB2","2",FALSE,FALSE,"Not significant",TRUE
+"ARHGEF7","1",FALSE,FALSE,"Not significant",FALSE
+"SIM2","1",FALSE,NA,NA,NA
+"KCNJ11","1",FALSE,NA,NA,NA
+"CASP8","1",FALSE,FALSE,"Not significant",TRUE
+"GPNMB","1",FALSE,FALSE,"Not significant",TRUE
+"SEPTIN2","1",FALSE,FALSE,"Not significant",TRUE
+"PDCD1","2",FALSE,NA,NA,NA
+"NONO","1",FALSE,FALSE,"Not significant",TRUE
+"TOMM20","1",FALSE,FALSE,"Not significant",FALSE
+"SEC23A","2",FALSE,FALSE,"Not significant",FALSE
+"TRADD","1",FALSE,FALSE,"Not significant",FALSE
+"SNCB","1",FALSE,NA,NA,NA
+"SEPTIN7","1",FALSE,FALSE,"Not significant",TRUE
+"ADRM1","1",FALSE,FALSE,"Not significant",FALSE
+"PKN1","1",FALSE,FALSE,"Not significant",FALSE
+"CDC37","1",FALSE,FALSE,"Not significant",FALSE
+"DPYSL2","1",FALSE,FALSE,"Not significant",TRUE
+"STX1A","1",FALSE,FALSE,"Not significant",TRUE
+"HIF1A","1",FALSE,FALSE,"Not significant",TRUE
+"IMMT","1",FALSE,FALSE,"Not significant",FALSE
+"HLA-DRB5","2",FALSE,NA,NA,NA
+"LRRK1","1",FALSE,FALSE,"Not significant",FALSE
+"VPS26B","3",FALSE,FALSE,"Not significant",FALSE
+"LRRK2","1",TRUE,FALSE,"Not significant",TRUE
+"WLS","3",FALSE,FALSE,"Not significant",TRUE
+"EFCAB6","1",FALSE,FALSE,"Not significant",FALSE
+"OTUD7B","1",FALSE,FALSE,"Not significant",FALSE
+"TUBA3E","1",FALSE,NA,NA,NA
+"TUBA1A","1",FALSE,FALSE,"Not significant",TRUE
+"MARK2","1",FALSE,FALSE,"Not significant",TRUE
+"SV2A","1",FALSE,FALSE,"Not significant",FALSE
+"SYVN1","1",FALSE,FALSE,"Not significant",FALSE
+"HIPK1","1",FALSE,FALSE,"Not significant",TRUE
+"MFN1","1",FALSE,FALSE,"Not significant",TRUE
+"RPTOR","1",FALSE,FALSE,"Not significant",TRUE
+"TOMM5","1",FALSE,FALSE,"Not significant",FALSE
+"COMMD1","1",FALSE,FALSE,"Not significant",FALSE
+"OTUD7A","1",FALSE,FALSE,"Not significant",NA
+"UBASH3B","1",FALSE,FALSE,"Not significant",NA
+"SORL1","3",FALSE,FALSE,"Not significant",NA
+"BAD","1",FALSE,FALSE,"Not significant",FALSE
+"DVL3","1",FALSE,FALSE,"Not significant",TRUE
+"USP9X","1",FALSE,FALSE,"Not significant",FALSE
+"MUL1","1",FALSE,FALSE,"Not significant",NA
+"FUBP1","1",FALSE,FALSE,"Not significant",TRUE
+"TOMM6","1",FALSE,FALSE,"Not significant",FALSE
+"AP2M1","2",FALSE,FALSE,"Not significant",TRUE
+"MTERF3","1",FALSE,FALSE,"Not significant",FALSE
+"ITCH","1",FALSE,FALSE,"Not significant",TRUE
+"MARK4","1",FALSE,FALSE,"Not significant",TRUE
+"AP1S3","2",FALSE,FALSE,"Not significant",NA
+"VPS35","3",TRUE,FALSE,"Not significant",TRUE
+"NACC1","1",FALSE,FALSE,"Not significant",TRUE
+"HBEGF","1",FALSE,FALSE,"Not significant",NA
+"PARK7","1",TRUE,FALSE,"Not significant",TRUE
+"LGMN","2",FALSE,FALSE,"Not significant",FALSE
+"MAP3K5","1",FALSE,FALSE,"Not significant",FALSE
+"ATXN2","1",FALSE,FALSE,"Not significant",TRUE
+"SEPTIN5","1",FALSE,FALSE,"Not significant",TRUE
+"CCT7","1",FALSE,FALSE,"Not significant",FALSE
+"BAG1","1",FALSE,FALSE,"Not significant",TRUE
+"SH3GL1","2",FALSE,FALSE,"Not significant",FALSE
+"SH3GL2","2",FALSE,NA,NA,NA
+"SH3GL3","1",FALSE,FALSE,"Not significant",NA
+"TUBA1C","1",FALSE,FALSE,"Not significant",TRUE
+"NDFIP1","1",FALSE,FALSE,"Not significant",FALSE
+"TUBB2B","1",FALSE,TRUE,"Convergent",FALSE
+"PINK1","1",TRUE,FALSE,"Not significant",FALSE
+"AP1M1","2",FALSE,FALSE,"Not significant",TRUE
+"PACSIN1","2",FALSE,NA,NA,NA
+"MAP1LC3B","1",FALSE,FALSE,"Not significant",TRUE
+"TOLLIP","1",FALSE,FALSE,"Not significant",TRUE
+"MAP1LC3A","1",FALSE,FALSE,"Not significant",FALSE
+"PLK3","1",FALSE,FALSE,"Not significant",TRUE
+"TUBB1","1",FALSE,NA,NA,NA
+"RNF41","1",FALSE,FALSE,"Not significant",TRUE
+"CSNK1G1","1",FALSE,FALSE,"Not significant",FALSE
+"TOMM22","1",FALSE,FALSE,"Not significant",FALSE
+"MARK1","1",FALSE,FALSE,"Not significant",TRUE
+"EPS15L1","2",FALSE,FALSE,"Not significant",TRUE
+"NLK","1",FALSE,FALSE,"Not significant",FALSE
+"HDAC6","1",FALSE,FALSE,"Not significant",TRUE
+"RABAC1","1",FALSE,FALSE,"Not significant",FALSE
+"BAG5","1",FALSE,FALSE,"Not significant",FALSE
+"STUB1","1",FALSE,FALSE,"Not significant",TRUE
+"DNM3","2",FALSE,FALSE,"Not significant",FALSE
+"TRAF6","1",FALSE,FALSE,"Not significant",FALSE
+"SAR1B","2",FALSE,FALSE,"Not significant",TRUE
+"IKBKG","1",FALSE,FALSE,"Not significant",TRUE
+"PARL","1",FALSE,FALSE,"Not significant",TRUE
+"FIS1","1",FALSE,FALSE,"Not significant",TRUE
+"VDAC3","1",FALSE,FALSE,"Not significant",TRUE
+"HSPB8","1",FALSE,FALSE,"Not significant",FALSE
+"PAG1","2",FALSE,FALSE,"Not significant",NA
+"SNCAIP","1",FALSE,FALSE,"Not significant",TRUE
+"PTPN22","2",FALSE,FALSE,"Not significant",NA
+"AP1M2","2",FALSE,NA,NA,NA
+"PDCD2","1",FALSE,FALSE,"Not significant",TRUE
+"RGPD4","1",FALSE,FALSE,"Not significant",NA
+"UBE2J2","1",FALSE,FALSE,"Not significant",TRUE
+"RGPD5","1",FALSE,FALSE,"Not significant",FALSE
+"RGPD6","1",FALSE,FALSE,"Not significant",FALSE
+"SYT11","1",FALSE,FALSE,"Not significant",NA
+"DDIT4","1",FALSE,FALSE,"Not significant",FALSE
+"VPS29","3",FALSE,FALSE,"Not significant",TRUE
+"CLCF1","1",FALSE,FALSE,"Not significant",FALSE
+"MAGEL2","3",FALSE,NA,NA,NA
+"EFHD2","1",FALSE,FALSE,"Not significant",NA
+"TOMM7","1",FALSE,FALSE,"Not significant",FALSE
+"PDCD1LG2","2",FALSE,FALSE,"Not significant",NA
+"CD274","2",FALSE,FALSE,"Not significant",NA
+"CTSF","2",FALSE,FALSE,"Not significant",TRUE
+"KLK6","1",FALSE,NA,NA,NA
+"SNX12","3",FALSE,FALSE,"Not significant",FALSE
+"CSNK1G3","1",FALSE,FALSE,"Not significant",TRUE
+"TTLL6","1",FALSE,NA,NA,NA
+"HTRA1","1",FALSE,FALSE,"Not significant",TRUE
+"CADPS","1",FALSE,FALSE,"Not significant",TRUE
+"MT1X","1",FALSE,FALSE,"Not significant",FALSE
+"CRLS1","1",FALSE,FALSE,"Not significant",TRUE
+"MTERF1","1",FALSE,FALSE,"Not significant",TRUE
