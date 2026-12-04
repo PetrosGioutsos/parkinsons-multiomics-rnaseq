@@ -225,4 +225,8 @@ Isoform annotation (links each transcript to its gene). This file is not in the 
 isoInfo <- read_rds("/home/projects/22140/exam_data/Homo_sapiens.GRCh38.107.chr_patch_hapl_scaff_tx_info.Rds")
 ```
 
-`{r} prkn_file <- file.path(results_dir, "03_GSE90514_dexseq.rds") lrrk2_file <- file.path(results_dir, "03_GSE167529_dexseq.rds")` #organization for taniya's analysis
+```{r}
+# organization for Taniya's analysis
+prkn_file  <- file.path(results_dir, "03_GSE90514_dexseq.rds")
+lrrk2_file <- file.path(results_dir, "03_GSE167529_dexseq.rds")
+```
