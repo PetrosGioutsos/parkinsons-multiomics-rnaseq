@@ -161,8 +161,7 @@ meta_167529$age_scaled <- as.numeric(scale(meta_167529$age))
 meta_167529$age_group  <- factor(ifelse(meta_167529$age >= 60, ">=60", "<60"))
 stopifnot(!any(is.na(meta_167529$age)), all(rownames(meta_167529) == colnames(gene_167529))) #basically connects each id to the age and meanwhile checks if any of them has no age
 
-#chunk number 3 cleans the two raw metadata tables!! since we only need some information for this analysis the rest are removed, and in case of GSE-29 the age fromt the study table is added (remember not added for GSE-14 because there are not enough data for young people and one data fucks the whole prediction, and the results cannot be determined based on the age or patient's state)
-
+#chunk number 3 cleans the two raw metadata tables!! since we only need some information for this analysis the rest are removed, and in case of GSE-29 the age fromt the study table is added (remember not added for GSE-14 because there are not enough data for young people and a single data point can strongly distort the whole prediction, so the results cannot be reliably interpreted based on age or patient status)
 # ------------------------------------------------------------------------------
 # 4. Subset GSE167529 to 25 mM glucose (main analysis) & align isoform matrices
 # ------------------------------------------------------------------------------
