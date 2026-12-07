@@ -119,7 +119,7 @@ p_role
 ```
 
 
-Finding potential subclusers 
+Finding potential subclusters 
 ```{r}
 cl <- cluster_louvain(g_filt, weights = NULL, resolution = 0.4)
 
